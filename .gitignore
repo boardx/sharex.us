@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.dev.vars*
+.env*
+.wrangler/
+.local/
+worker-configuration.d.ts
+*.log
+.DS_Store
+wrangler.local.json
+output/

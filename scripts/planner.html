@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'"
+    />
+    <title>ShareX · 2027 年订阅收入测算</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: light-dark(#191c33, #f7f8ff);
+        --bg: light-dark(#f7f8fc, #12131d);
+        --paper: light-dark(white, #1b1d2c);
+        --line: light-dark(#dfe4f2, #39394d);
+        --accent: light-dark(#5845da, #af9cff);
+        --muted: light-dark(#656b85, #b6bbd6);
+        --good: light-dark(#04765a, #55d7b1);
+        --loss: light-dark(#b13733, #ff9d99);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          14px/1.55 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1260px;
+        margin: auto;
+        padding: 30px 3vw;
+      }
+      header,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(22px, 3vw, 32px);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      p,
+      small,
+      label {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .brand {
+        font-weight: 700;
+        color: var(--accent);
+        letter-spacing: 0.05em;
+        margin-bottom: 4px;
+      }
+      input,
+      button,
+      select {
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        font: inherit;
+        font-weight: 550;
+        min-height: 38px;
+        background: var(--paper);
+        padding: 4px 9px;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button:hover {
+        color: var(--accent);
+      }
+      select,
+      input {
+        width: 100%;
+        min-width: 0;
+        margin-top: 4px;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 265px minmax(0, 1fr);
+        gap: 20px;
+        margin-top: 23px;
+      }
+      section,
+      aside,
+      article {
+        padding: 21px;
+        background: var(--paper);
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        min-width: 0;
+      }
+      aside {
+        align-self: start;
+      }
+      aside h2,
+      section h2 {
+        margin-bottom: 8px;
+      }
+      aside label {
+        display: block;
+        margin: 9px 0;
+      }
+      aside p {
+        font-size: 12px;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 17px 0;
+      }
+      #pricing label {
+        display: grid;
+        gap: 5px;
+        align-items: center;
+        grid-template-columns: minmax(0, 1fr) 96px;
+      }
+      #pricing input {
+        margin: 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      article strong {
+        display: block;
+        font-size: clamp(20px, 2.15vw, 30px);
+        font-weight: 650;
+        letter-spacing: -0.03em;
+        margin: 5px 0;
+      }
+      article:first-child strong {
+        color: var(--accent);
+      }
+      .good {
+        color: var(--good);
+      }
+      .loss {
+        color: var(--loss);
+      }
+      section {
+        margin-top: 16px;
+      }
+      .chart {
+        margin: 26px 0 8px;
+        display: flex;
+        gap: 2%;
+        height: 190px;
+        position: relative;
+        border-bottom: 1px solid var(--line);
+        background: repeating-linear-gradient(to top, transparent 0 24.4%, var(--line) 24.6% 25%);
+      }
+      .col {
+        flex: 1;
+        align-self: end;
+        position: relative;
+        background: var(--accent);
+        border-radius: 5px 5px 0 0;
+        min-height: 1px;
+        min-width: 0;
+      }
+      .axis {
+        display: flex;
+        gap: 2%;
+        margin-bottom: 14px;
+      }
+      .axis span {
+        text-align: center;
+        flex: 1;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .target {
+        border-top: 2px dashed var(--good);
+        position: absolute;
+        left: 0;
+        right: 0;
+        z-index: 1;
+      }
+      .target span {
+        position: absolute;
+        bottom: 4px;
+        left: 0;
+        color: var(--good);
+        background: var(--paper);
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px 18px;
+        font-size: 13px;
+      }
+      .legend b {
+        margin-left: 6px;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        white-space: nowrap;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: right;
+        font-size: 13px;
+        padding: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      footer {
+        margin: 20px 0;
+      }
+      #message {
+        color: var(--loss);
+      }
+      .twin {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .twin label {
+        margin: 0 0 10px;
+      }
+      @media (max-width: 960px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .cards {
+          gap: 7px;
+        }
+        aside {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 18px;
+        }
+        aside hr {
+          display: none;
+        }
+        .chart {
+          height: 145px;
+        }
+        section,
+        article,
+        aside {
+          padding: 16px;
+        }
+      }
+      @media (max-width: 590px) {
+        main {
+          padding: 16px 12px;
+        }
+        .cards {
+          grid-template-columns: 1fr 1fr;
+        }
+        article:first-child {
+          grid-column: 1/-1;
+        }
+        aside {
+          display: block;
+        }
+        aside hr {
+          display: block;
+        }
+        article {
+          padding: 11px;
+        }
+        input,
+        select {
+          font-size: 16px;
+        }
+        .chart {
+          height: 120px;
+        }
+        article strong {
+          font-size: 20px;
+        }
+        .target span {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="brand">SHAREX · 2027</p>
+          <h1>离百万美元订阅收入还有多远？</h1>
+        </div>
+        <button id="download">导出月度 CSV ↓</button>
+      </header>
+      <p>经营假设 · 美元 · 当前页面独立测算，不读取客户信息，也不会同步官网报价。</p>
+      <div class="layout">
+        <aside>
+          <div>
+            <h2>情景与月费</h2>
+            <label>加载一组假设<select id="preset"></select></label>
+            <div id="pricing"></div>
+            <label
+              ><input
+                id="include"
+                type="checkbox"
+                style="width: auto; min-height: 0; accent-color: var(--accent)"
+              />
+              销售 Agent API 套餐</label
+            >
+            <p>改动月费时，模型默认付费率不变。实际定价需用客户续费验证。</p>
+          </div>
+          <hr />
+          <div>
+            <h2>增长与成本</h2>
+            <div class="twin">
+              <label>访问倍数<input id="demand" type="number" step="0.01" min="0" max="20" /></label>
+              <label>推迟月数<input id="delay" type="number" min="0" max="12" /></label>
+              <label>激活倍数<input id="activationFactor" type="number" step="0.01" min="0" max="2" /></label>
+              <label>成交倍数<input id="winFactor" type="number" step="0.01" min="0" max="4" /></label>
+              <label>年付占比（%）<input id="annualShare" type="number" step="1" min="0" max="100" /></label>
+              <label>月增购率（%）<input id="upgradeRate" type="number" step="0.1" min="0" max="25" /></label>
+            </div>
+            <label
+              >月流失增量（百分点）<input id="extraChurn" type="number" step="0.1" min="-2" max="30"
+            /></label>
+            <label>每月固定支出（美元）<input id="fixed" type="number" min="0" max="999999" /></label>
+            <label
+              >售前人数上限（0 表示按需扩充）<input id="salesPeople" type="number" min="0" max="999"
+            /></label>
+            <p id="message" role="alert"></p>
+            <button id="restore">恢复所选情景</button>
+          </div>
+        </aside>
+        <div style="min-width: 0">
+          <div class="cards" aria-live="polite">
+            <article>
+              <small>全年订阅收入</small><strong id="annual"></strong><small id="gap"></small>
+            </article>
+            <article>
+              <small>税前经营盈余</small><strong id="profit"></strong><small id="net"></small>
+            </article>
+            <article>
+              <small>月末资金缺口峰值</small><strong id="cash"></strong><small id="people"></small>
+            </article>
+          </div>
+          <section>
+            <div class="row">
+              <h2>累计订阅收入</h2>
+              <span id="growth"></span>
+            </div>
+            <div class="chart" id="bars" role="img" aria-label="每月累计收入，详细数据见月度明细"></div>
+            <div class="axis" id="months"></div>
+            <div class="legend" id="mix"></div>
+          </section>
+          <section>
+            <div class="row">
+              <h2>月度明细</h2>
+              <p id="outcome"></p>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>月份</th>
+                    <th>有效访问</th>
+                    <th>新签</th>
+                    <th>活跃</th>
+                    <th>月末 MRR</th>
+                    <th>当月收入</th>
+                    <th>累计收入</th>
+                    <th>经营盈余</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer>
+        <p>
+          基准情景从首月 3,500 个有效访问起步，此后每月多 3,500 个。访问量按套餐分配，排除 Agent API
+          同时移除其获客投入。试用率 10%，三档的激活率分别为 50%、40%、50%，激活后付费率为
+          20%、25%、20%。成交倍数只调整付费率，售前能力不足会进一步减少新签。月流失率基线为
+          5%、3%、2%。每位售前与售后人员每月各有 120 个有效工时。
+        </p>
+        <p>
+          按期初与期末月费平均值扣除 2%
+          退款估算收入。经营盈余再扣除支付、技术、支持、获客和固定成本。预留额取正盈余的
+          25%，仅用于压力测试。客户数四舍五入，现金缺口假设按月预收。模型未包含全部税费和启动支出。
+        </p>
+      </footer>
+    </main>
+    <script>
+      /* FORECAST */
+      const byId = (id) => document.getElementById(id)
+      const num = (n) => Math.round(n).toLocaleString('en-US')
+      const money = (n) => (n < 0 ? '−' : '') + '$' + num(Math.abs(n))
+      const pctFields = new Set(['extraChurn', 'annualShare', 'upgradeRate'])
+      const fields = [
+        'demand',
+        'delay',
+        'activationFactor',
+        'winFactor',
+        'annualShare',
+        'upgradeRate',
+        'extraChurn',
+        'fixed',
+        'salesPeople',
+      ]
+      const preset = byId('preset')
+      const include = byId('include')
+      let current
+      results.forEach(({ scenario }, i) => preset.add(new Option(scenario.name, i)))
+      byId('pricing').innerHTML = plans
+        .map(
+          (p, i) =>
+            '<label>' +
+            p.name +
+            ' ($)<input required type="number" min="1" max="9999" id="price' +
+            i +
+            '"></label>',
+        )
+        .join('')
+      fields.forEach((id) => (byId(id).required = true))
+      function reset() {
+        const { scenario } = results[+preset.value]
+        fields.forEach(
+          (id) => (byId(id).value = Number(((scenario[id] ?? 0) * (pctFields.has(id) ? 100 : 1)).toFixed(2))),
+        )
+        plans.forEach((p, i) => (byId('price' + i).value = p.price))
+        include.checked = !scenario.withoutAPI
+        render()
+      }
+      function render() {
+        byId('price2').disabled = !include.checked
+        const valid = [...document.querySelectorAll('aside input')].every((n) => n.checkValidity())
+        byId('message').textContent = valid ? '' : '请核对输入范围，当前保留上一次有效测算。'
+        byId('download').disabled = !valid
+        if (!valid) return
+        const baseScenario = results[+preset.value].scenario
+        const scenario = {
+          ...baseScenario,
+          ...Object.fromEntries(fields.map((id) => [id, Number(byId(id).value)])),
+        }
+        pctFields.forEach((id) => (scenario[id] /= 100))
+        scenario.withoutAPI = !include.checked
+        scenario.salesPeople = scenario.salesPeople || null
+        const prices = plans.map((p, i) => ({ ...p, price: Number(byId('price' + i).value) }))
+        current = forecast(scenario, prices)
+        const { summary: s, rows, units } = current
+        const delta = s.revenue - 1e6
+        byId('annual').textContent = money(s.revenue)
+        byId('gap').textContent = (delta >= 0 ? '高于目标 ' : '距目标还差 ') + money(Math.abs(delta))
+        byId('gap').className = delta >= 0 ? 'good' : 'loss'
+        byId('profit').textContent = money(s.operating)
+        byId('profit').className = s.operating >= 0 ? 'good' : 'loss'
+        byId('net').textContent = '留储备后 ' + money(s.afterReserve)
+        byId('cash').textContent = money(s.maxCashGap)
+        byId('people').textContent =
+          '峰值需求 · 售前 ' + s.salesNeeded + ' 人 / 售后 ' + s.supportNeeded + ' 人'
+        byId('growth').textContent = '全年新签 ' + num(s.paying) + ' 家 · 年末活跃 ' + num(s.active) + ' 家'
+        const ceiling = Math.max(1e6, s.revenue) * 1.16
+        byId('bars').innerHTML =
+          rows
+            .map(
+              (r) =>
+                '<div class="col" style="height:' +
+                (r.cumulativeRevenue / ceiling) * 100 +
+                '%" title="' +
+                r.month +
+                ' 月 · ' +
+                money(r.cumulativeRevenue) +
+                '"></div>',
+            )
+            .join('') +
+          '<div class="target" style="bottom:' +
+          (1e6 / ceiling) * 100 +
+          '%"><span>目标 $1,000,000</span></div>'
+        byId('months').innerHTML = rows.map((r) => '<span>' + r.month + '月</span>').join('')
+        byId('mix').innerHTML = units
+          .map((u) => '<span>' + u.name + '<b>' + money(u.revenue) + '</b></span>')
+          .join('')
+        byId('outcome').textContent = '全年获客支出 ' + money(s.acquisition)
+        byId('rows').innerHTML = rows
+          .map(
+            (r) =>
+              '<tr><td>' +
+              r.month +
+              ' 月</td>' +
+              [r.visits, r.paying, r.active].map((v) => '<td>' + num(v) + '</td>').join('') +
+              [r.mrr, r.revenue, r.cumulativeRevenue].map((v) => '<td>' + money(v) + '</td>').join('') +
+              '<td class="' +
+              (r.operating >= 0 ? 'good' : 'loss') +
+              '">' +
+              money(r.operating) +
+              '</td></tr>',
+          )
+          .join('')
+      }
+      preset.onchange = reset
+      byId('restore').onclick = reset
+      document.querySelectorAll('aside input').forEach((n) => (n.oninput = render))
+      byId('download').onclick = () => {
+        const header = Object.keys(current.rows[0]).filter((k) => k !== 'breakdown')
+        const lines = [
+          header.join(','),
+          ...current.rows.map((r) => header.map((k) => r[k].toFixed(k === 'month' ? 0 : 4)).join(',')),
+        ]
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
+        link.download = 'sharex-2027.csv'
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      }
+      reset()
+    </script>
+  </body>
+</html>

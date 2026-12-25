@@ -1,0 +1,371 @@
+.gt-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding-bottom: 22px;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.gt-row,
+.gt-insight,
+.gt-funnel > div > span,
+.gt-chip,
+.gt-name,
+.gt-insight button,
+.gt-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gt-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.gt-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gt-page select {
+  width: auto;
+  height: 36px;
+  line-height: 1.4;
+  padding: 4px 11px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gt-explain {
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+.gt-explain b {
+  margin-right: 9px;
+  color: var(--primary);
+  font-weight: 550;
+}
+.gt-box {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 3px #19114103;
+}
+.gt-box h2 {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.gt-page small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #71748a;
+}
+.gt-funnel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+  padding: 25px 0;
+}
+.gt-funnel > div {
+  position: relative;
+  padding: 0 clamp(18px, 3cqw, 35px);
+}
+.gt-funnel > div > span {
+  gap: 7px;
+  color: #5e6377;
+  font-size: 13px;
+}
+.gt-funnel > div > span svg {
+  color: var(--primary);
+}
+.gt-funnel strong {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: clamp(24px, 3cqw, 33px);
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.gt-funnel small {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gt-funnel .gt-long {
+  font-size: clamp(17px, 2.1cqw, 24px);
+}
+.gt-funnel > div:last-child strong {
+  color: var(--primary);
+}
+.gt-arrow {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: -9px;
+  color: #bcbdd0;
+}
+.gt-insight {
+  background: #f6f5ff;
+  padding: 14px 22px;
+  color: #5f50da;
+}
+.gt-insight p {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #474664;
+  overflow-wrap: anywhere;
+}
+.gt-insight button {
+  font-size: 13px;
+  font-weight: 550;
+  gap: 2px;
+}
+.gt-insight button:hover,
+.gt-more:hover {
+  text-decoration: underline;
+}
+.gt-title {
+  justify-content: flex-start;
+  padding: 17px 21px;
+}
+.gt-title .tabs,
+.gt-search {
+  margin-left: auto;
+}
+.gt-name,
+.gt-name > b,
+.gt-content,
+.gt-chip {
+  min-width: 0;
+}
+.gt-name > b,
+.gt-content > *,
+.gt-chip span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gt-name > b,
+.gt-content b {
+  font-weight: 500;
+}
+.gt-name > small {
+  flex-shrink: 0;
+}
+.gt-content {
+  flex: 1;
+}
+.gt-content > small {
+  margin-top: 2px;
+}
+.gt-grid {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 11%)) minmax(0, 18%);
+  column-gap: 12px;
+  padding: 14px 21px;
+  font-size: 13px;
+  text-align: right;
+  overflow-wrap: anywhere;
+  width: 100%;
+  border-top: 1px solid #eff0f5;
+}
+.gt-grid > span:first-child {
+  text-align: left;
+}
+.gt-head {
+  color: #73758b;
+  font-size: 12px;
+  background: #fafafd;
+  padding-block: 9px;
+}
+.gt-focus {
+  color: var(--primary);
+  font-weight: 550;
+}
+button.gt-grid:hover {
+  background: #faf9ff;
+}
+button.gt-grid:focus-visible {
+  outline-offset: -2px;
+}
+button.gt-grid[aria-pressed='true'] {
+  background: #f3f1ff;
+  box-shadow: inset 3px 0 var(--primary);
+}
+.gt-meter {
+  flex: 0 0 34%;
+  background: #f0eff9;
+  border-radius: 10px;
+  height: 7px;
+  margin-left: auto;
+}
+.gt-meter i {
+  display: block;
+  background: linear-gradient(to right, #9888fd, var(--primary));
+  height: 100%;
+  border-radius: inherit;
+}
+.gt-group .gt-name > svg {
+  color: var(--primary);
+}
+.gt-more {
+  color: var(--primary);
+  font-size: 13px;
+  padding: 12px;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+.gt-chip {
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+  color: #5c48cf;
+  background: var(--tint);
+  max-width: 35%;
+}
+.gt-search {
+  position: relative;
+  max-width: 240px;
+}
+.gt-search input[type='search'] {
+  padding: 6px 10px 6px 32px;
+  height: 35px;
+  font-size: 13px;
+}
+.gt-search svg {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.gt-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 52px 18px;
+  gap: 16px;
+  text-align: center;
+}
+.gt-empty p {
+  max-width: 390px;
+  font-size: 13px;
+}
+.gt-empty > svg {
+  color: var(--primary);
+}
+@container (max-width:760px) {
+  .gt-funnel {
+    grid-template-columns: 1fr 1fr;
+    gap: 21px 0;
+    padding: 18px 0;
+  }
+  .gt-funnel > div:nth-child(2) .gt-arrow {
+    display: none;
+  }
+  .gt-funnel strong {
+    font-size: 23px;
+  }
+  .gt-funnel > div {
+    padding: 0 16px;
+  }
+  .gt-meter {
+    flex-basis: 23%;
+  }
+  .gt-grid {
+    padding: 12px;
+    gap: 8px;
+  }
+  .gt-insight {
+    padding: 13px 15px;
+  }
+  .gt-title {
+    padding: 14px;
+  }
+  .gt-chip {
+    max-width: 25%;
+  }
+}
+@container (max-width:630px) {
+  .gt-head {
+    display: none;
+  }
+  .gt-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.55fr);
+    text-align: left;
+    padding: 15px;
+  }
+  .gt-grid > span:first-child {
+    grid-column: 1/-1;
+  }
+  .gt-grid > span[data-title]::before {
+    content: attr(data-title);
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-bottom: 1px;
+  }
+  .gt-grid > span[data-title]:last-child {
+    text-align: right;
+  }
+  .gt-meter {
+    flex-basis: 36%;
+  }
+  .gt-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .gt-chip {
+    max-width: 54%;
+    margin-left: auto;
+  }
+  .gt-page .tabs button {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .gt-insight {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 5px 7px;
+  }
+  .gt-insight > svg {
+    margin-top: 2px;
+  }
+  .gt-insight button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .gt-page select {
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+  .gt-row {
+    gap: 8px;
+  }
+  .gt-funnel .gt-long {
+    font-size: 16px;
+  }
+}
+@container (max-width:365px) {
+  .gt-title .tabs {
+    order: 3;
+    margin: 0;
+  }
+  .gt-title select {
+    margin-left: auto;
+  }
+  .gt-funnel > div {
+    padding: 0 11px;
+  }
+  .gt-funnel strong {
+    font-size: 20px;
+  }
+  .gt-grid {
+    font-size: 12px;
+  }
+  .gt-page small {
+    font-size: 11px;
+  }
+}

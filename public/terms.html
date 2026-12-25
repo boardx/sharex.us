@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="了解 ShareX GTM Agent 的 7 天免卡试用、美元月费、Stripe 自动续费及取消方式，以及工作区授权和发布规则。">
+  <title>服务条款 · ShareX GTM Agent</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="canonical" href="https://sharex.us/terms">
+  <style>
+    :root {
+      --ink: #20222e;
+      --text: #535869;
+      --muted: #676d81;
+      --purple: #6454e9;
+      --link: #5545ce;
+      --line: #e7e8ef;
+      --tint: #f1efff;
+      font: 15px/1.75 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft Yahei', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      scroll-padding-top: 94px;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, p { margin: 0 }
+    body { overflow-wrap: anywhere }
+    a { color: var(--link); text-decoration: none }
+    a:hover { text-decoration: underline; text-underline-offset: .23em }
+    :focus-visible { outline: 2px solid var(--purple); outline-offset: 4px }
+    .wrap { width: min(1110px, 91%); margin-inline: auto }
+    header { position: sticky; top: 0; z-index: 1; background: white; border-bottom: 1px solid var(--line) }
+    header .wrap, .logo, header nav, .button, footer { display: flex; align-items: center }
+    header .wrap { height: 68px; gap: 18px }
+    .logo { gap: 9px; color: var(--ink); font-size: 22px; font-weight: 740; letter-spacing: -.9px }
+    .logo:hover { text-decoration: none }
+    .edition { color: var(--text); font-size: 14px; padding-left: 18px; line-height: 1.4; border-left: 1px solid #d9dbe6 }
+    header nav { margin-left: auto; gap: 24px; font-size: 14px }
+    header nav a { color: var(--text) }
+    .button { gap: 8px; padding: 7px 14px; background: var(--purple); color: white; font-size: 13px; border-radius: 9px; border: 1px solid #5848dc; box-shadow: 0 2px 4px #4635be20 }
+    .button:hover { background: var(--link); text-decoration: none }
+    .button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
+    .page { display: grid; grid-template-columns: 211px minmax(0, 754px); gap: clamp(46px, 6vw, 88px) }
+    aside { border-right: 1px solid var(--line) }
+    aside nav { position: sticky; top: 95px; margin-top: 44px; padding: 0 18px 16px 2px }
+    aside span { display: block; margin: 0 10px 8px; font-size: 12px; font-weight: 550; letter-spacing: .06em; color: var(--muted) }
+    aside a { display: block; margin: 2px 0; padding: 8px 10px; font-size: 14px; color: var(--text); border-radius: 8px }
+    aside a:hover { color: var(--link); background: #f8f8fc; text-decoration: none }
+    main { min-width: 0; padding-top: 43px }
+    h1 { font-size: clamp(28px, 3.1vw, 39px); line-height: 1.25; font-weight: 700; letter-spacing: -.037em }
+    h2 { font-size: 23px; line-height: 1.4; letter-spacing: -.5px; font-weight: 665; margin-bottom: 12px }
+    p { text-wrap: pretty; color: var(--text); margin-top: 10px; line-height: 1.85 }
+    .intro { font-size: 16px; margin-top: 14px }
+    strong { color: var(--ink); font-weight: 620 }
+    .notice { margin-top: 18px; padding: 12px 16px; color: #494668; background: #f7f6fe; border-left: 3px solid #8d80f2; border-radius: 0 7px 7px 0; font-size: 14px }
+    section { margin-top: 32px }
+    section + section { padding-top: 32px; border-top: 1px solid var(--line) }
+    .box { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; margin-top: 16px }
+    table { width: 100%; border-collapse: collapse; text-align: left; color: var(--text); font-size: 14px }
+    th, td { padding: 10px 15px }
+    th { font-weight: 580 }
+    thead { font-size: 13px; color: var(--text); background: #f8f8fc }
+    tbody tr { border-top: 1px solid var(--line) }
+    tbody th { color: var(--ink); white-space: nowrap }
+    td b { color: var(--link); font-weight: 620; white-space: nowrap; font-variant-numeric: tabular-nums }
+    code { padding: 2px 5px; background: #f3f3f8; color: #454861; font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border-radius: 5px }
+    footer { justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--line); padding: 24px 0 44px; font-size: 13px }
+    @media (max-width: 880px) {
+      .page { display: block; max-width: 734px }
+      aside { border: 0 }
+      aside nav { position: static; display: flex; gap: 3px 17px; flex-wrap: wrap; margin-top: 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line) }
+      aside span { display: none }
+      aside a { font-size: 13px; padding: 5px 0 }
+      main { padding-top: 24px }
+    }
+    @media (max-width: 650px) {
+      :root { font-size: 14px; scroll-padding-top: 74px }
+      .edition, .button svg { display: none }
+      header .wrap { height: 57px; gap: 6px }
+      header nav { font-size: 12px; gap: 12px }
+      .logo { font-size: 19px; gap: 6px }
+      .logo img { width: 27px; height: 27px }
+      .button { padding: 6px 10px; font-size: 12px }
+      h2 { font-size: 21px }
+      .intro { font-size: 15px }
+      .notice { padding: 11px 12px }
+      section { margin-top: 25px }
+      section + section { padding-top: 25px }
+      table { font-size: 13px }
+      th, td { padding: 9px }
+    }
+    @media (max-width: 375px) {
+      header nav a:first-child { display: none }
+      th, td { padding: 8px 6px }
+    }
+    @media print {
+      header, aside, footer { display: none }
+      .wrap, .page { display: block; width: 100% }
+      section, tr { break-inside: avoid }
+    }
+    body:not(:has(section:target)) aside a:first-of-type,
+    body:has(#trial:target) aside a[href="#trial"],
+    body:has(#billing:target) aside a[href="#billing"],
+    body:has(#access:target) aside a[href="#access"],
+    body:has(#publishing:target) aside a[href="#publishing"],
+    body:has(#results:target) aside a[href="#results"] { color: var(--link); background: var(--tint); font-weight: 600 }
+  </style>
+</head>
+<body id="top">
+  <header>
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="ShareX 首页"><img src="/mark.svg" alt="" width="34" height="34">ShareX</a>
+      <span class="edition">GTM Agent</span>
+      <nav aria-label="服务与帮助">
+        <a href="/privacy">隐私说明</a>
+        <a href="/?support=1">联系支持</a>
+        <a href="/" class="button">进入工作区 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <div class="wrap page">
+    <aside>
+      <nav aria-label="页内导航">
+        <span>本页目录</span>
+        <a href="#trial">试用与价格</a>
+        <a href="#billing">续费与取消</a>
+        <a href="#access">工作区权限</a>
+        <a href="#publishing">内容与发布</a>
+        <a href="#results">统计与支持</a>
+      </nav>
+    </aside>
+    <main>
+      <h1>服务条款</h1>
+      <p class="intro">ShareX GTM Agent 帮你起草内容、安排发布并查看推广效果。个人、团队和接入工作区的其他 Agent 都应在授权范围内使用这些功能。</p>
+      <section id="trial">
+        <h2>7 天试用与月费</h2>
+        <p><strong>工作区开通后可试用 7 天，无需绑定银行卡。未主动订阅，试用到期不会扣费。</strong>到期后，部分功能需要有效订阅。你可以在工作区查看期限和当前可用功能。</p>
+        <div class="box">
+          <table aria-label="各方案订阅价格，单位为美元">
+            <thead><tr><th scope="col">方案</th><th scope="col">月付</th><th scope="col">年付（省 2 个月）</th><th scope="col">适用场景</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Solo</th><td><b>$39</b></td><td><b>$390</b></td><td>个人策划活动、发布内容和查看效果</td></tr>
+              <tr><th scope="row">Team</th><td><b>$199</b></td><td><b>$1,990</b></td><td>中小团队按活动和渠道跟进线索与成交</td></tr>
+              <tr><th scope="row">Agent API</th><td><b>$499</b></td><td><b>$4,990</b></td><td>通过接口接入外部 Agent 和业务系统</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>以上价格均为美元。订阅前请核对工作区显示的功能、配额和可用权限。各渠道的发布资格由相应平台授予，购买方案不会自动获得这些资格。</p>
+      </section>
+      <section id="billing">
+        <h2>自动续费与取消</h2>
+        <p>开放订阅后，你可以从工作区前往 Stripe 托管的结账页面。请在确认前核对收款方、方案、应付金额、首次扣款和下次续费日期。若信息与预期不符，请先退出结账并<a href="/?support=1">联系支持</a>。</p>
+        <p class="notice"><strong>付费订阅按月自动续费，直至取消。</strong>要停止续费，请在下次扣款前从工作区进入 Stripe 订阅管理页面，选择取消并完成确认。取消的生效时间和剩余使用期限以该页面显示为准。</p>
+        <p>退出登录、停用渠道或删除草稿都不会取消订阅。取消续费与申请退款是两项操作。如需核查重复扣费或申请退款，请提供账单编号及问题说明。</p>
+      </section>
+      <section id="access">
+        <h2>保管密钥与委托权限</h2>
+        <p>请将工作区所有者密钥保存在自己的密码管理器中。持有者可以管理工作区和批准发布。请勿把这把密钥交给外部 Agent、写进提示词或发给支持人员。遗失密钥可能导致无法再次登录。</p>
+        <p>为团队接入工具时，请确认你有权代表团队操作。在 <a href="/agents#auth">Agent API</a> 中按需授予草稿、事件或报表权限。受限密钥不能批准发布。停止合作或怀疑泄露时，请及时撤销相关密钥和渠道授权。</p>
+      </section>
+      <section id="publishing">
+        <h2>审核内容与发布渠道</h2>
+        <p>只使用有权发布的文字、素材、链接和账号。请勿冒用他人身份、发送垃圾信息或绕过平台审核。AI 草稿可能出错，发布前请核对事实、价格、承诺、受众、链接及平台要求的标识。</p>
+        <p>经你审核的排期可能在关闭页面后执行。直发需要有效授权，人工发布任务需要你在平台完成。平台接收请求后仍可能审核、限流或拒绝。回执不明时请先到平台核实，避免重复发布。</p>
+      </section>
+      <section id="results">
+        <h2>推广效果与问题反馈</h2>
+        <p>点击可能包含重复访问或链接预览。线索、订单和金额来自你或授权系统的回传。请用业务记录核对结果。ShareX 不保证曝光量、获客数量或销售收入。</p>
+        <p>如有使用、订阅或账单问题，可打开「工作区设置」中的<a href="/?support=1">「联系支持」</a>。如无法登录，可直接从该链接提交账单问题。工作人员需核实身份，提交工单不会自动退订。有关数据用途及删除申请，见<a href="/privacy#choices">隐私说明</a>。</p>
+      </section>
+      <footer><a href="/privacy">隐私说明</a><a href="#top">返回顶部 ↑</a></footer>
+    </main>
+  </div>
+</body>
+</html>

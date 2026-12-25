@@ -1,0 +1,267 @@
+.sxNote {
+  padding: 15px;
+  border-radius: 11px;
+  background: #f7f7fb;
+  font-size: 13px;
+}
+.sxNote.stack {
+  gap: 12px;
+}
+.sxCode,
+.keyLine {
+  overflow-wrap: anywhere;
+}
+.sxValues {
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.keyArea,
+.pricePage {
+  max-width: 980px;
+  margin: 12px auto 20px;
+}
+.keyArea h3 {
+  font-size: 16px;
+}
+.keyLine {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 13px;
+}
+.sxScopes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 4px 0 15px;
+}
+.sxScopes > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--line);
+  padding: 22px;
+  border-radius: 14px;
+}
+.sxScopes code {
+  color: #5a4bd8;
+  background: #f1efff;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.sxScopes p {
+  font-size: 13px;
+}
+.sxScopes.plans > div {
+  gap: 14px;
+  padding: 26px 20px;
+}
+.plans svg {
+  color: var(--primary);
+}
+.plans strong {
+  font-size: 29px;
+}
+.plans p {
+  flex: 1;
+}
+.plans .btn {
+  width: 100%;
+  margin-top: 14px;
+}
+.plans h3 {
+  font-size: 20px;
+}
+.pulse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  font-size: 12px;
+  background: linear-gradient(110deg, #f6f5ff, #fbfaff);
+  border: 1px solid #eceafd;
+  border-radius: 10px;
+  color: #5f6378;
+  padding: 11px 16px;
+  margin-top: 17px;
+  width: 100%;
+}
+.pulse:hover {
+  background: #f3f1ff;
+}
+.pulse span,
+.pulse small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pulse span svg {
+  color: #8981bc;
+}
+.pulse b,
+.pulse small {
+  color: #6355ca;
+  font-size: 12px;
+}
+.pulse strong {
+  font-size: 14px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pulse b {
+  padding-right: 22px;
+  border-right: 1px solid #e0def4;
+}
+.brand .tag {
+  color: var(--primary);
+  font:
+    600 10px/18px Arial,
+    sans-serif;
+  border: 1px solid #ded9ff;
+  border-radius: 6px;
+  letter-spacing: 0.2px;
+  padding: 0 5px;
+}
+.sxScopes.plans > div.preferred {
+  background: #faf9ff;
+  border-color: #d7d2f8;
+}
+.stack .line.two label {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .sxScopes {
+    grid-template-columns: 1fr;
+  }
+  .sxScopes.plans > div {
+    padding: 17px;
+    gap: 9px;
+  }
+  .pulse {
+    gap: 10px;
+    padding: 10px;
+    justify-content: space-between;
+  }
+  .pulse b {
+    font-size: 11px;
+    border: 0;
+    padding-right: 0;
+  }
+  .pulse span {
+    gap: 3px;
+    font-size: 11px;
+  }
+  .pulse span svg,
+  .pulse small {
+    display: none;
+  }
+  .pulse strong {
+    font-size: 12px;
+  }
+  .sxValues {
+    gap: 12px;
+  }
+  .pricePage,
+  .keyArea {
+    margin: 4px auto;
+  }
+  .keyArea h2 {
+    font-size: 17px;
+  }
+}
+.startBar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 15px 18px;
+  margin: 18px 0 0;
+  background: linear-gradient(105deg, #f5f3ff, #fbfbff);
+  border-radius: 12px;
+  border: 1px solid #e6e2fe;
+}
+.startBar strong {
+  font-size: 16px;
+}
+.startBar p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+.startBar .btn {
+  flex-shrink: 0;
+}
+.billControls {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.billControls a {
+  color: var(--primary);
+  font-size: 13px;
+  text-decoration: none;
+}
+.sxSnippet {
+  margin: 0;
+  padding: 12px;
+  border-radius: 9px;
+  background: #1f2233;
+  color: #eef0fa;
+  font:
+    12px/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  overflow-x: auto;
+}
+.saveTag {
+  display: block;
+  margin-top: 4px;
+  color: #0e8263;
+  font-size: 12px;
+  font-weight: 550;
+}
+.roiHint {
+  color: #5c6075;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.roiBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.roiInput {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.roiInput input {
+  width: 96px;
+  padding: 5px 9px;
+}
+@media (max-width: 420px) {
+  .pricePage .tabs {
+    width: 100%;
+  }
+  .pricePage .tabs button {
+    flex: 1;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .startBar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
+  .startBar strong {
+    font-size: 15px;
+  }
+  .startBar .btn {
+    width: 100%;
+  }
+}

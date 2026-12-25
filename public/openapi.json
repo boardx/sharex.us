@@ -1,0 +1,889 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ShareX GTM Agent API",
+    "version": "1.0.0",
+    "description": "在 ShareX 工作区的 Agent API 中按用途创建 Bearer 密钥。仅服务端使用。每个接口的 x-required-scope 标明所需权限。Agent 只可生成文案、新建草稿、回传转化或读取报告。审核和发布由工作区编辑完成。请求字段长度以 JavaScript 字符串长度计，渠道字数上限另以 Unicode 码点计。"
+  },
+  "servers": [
+    {
+      "url": "https://sharex.us"
+    }
+  ],
+  "externalDocs": {
+    "url": "https://sharex.us/agents",
+    "description": "中文接入指南与 Node.js 示例"
+  },
+  "security": [
+    {
+      "AgentKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "draft",
+      "description": "文案和草稿"
+    },
+    {
+      "name": "event",
+      "description": "回传转化"
+    },
+    {
+      "name": "report",
+      "description": "读取效果"
+    }
+  ],
+  "paths": {
+    "/api/generate": {
+      "post": {
+        "operationId": "generateCopy",
+        "tags": [
+          "draft"
+        ],
+        "summary": "生成多渠道文案",
+        "description": "只生成，不保存。若需要追踪链接，提供 destination 供生成时预留字数，保存时再次传入。检查 source 和 note 后交由人工审核。",
+        "x-required-scope": "draft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Brief"
+              },
+              "example": {
+                "prompt": "深圳设计工作坊讨论如何让包装更易回收。",
+                "channels": [
+                  "xiaohongshu",
+                  "linkedin"
+                ],
+                "tone": "专业、简短",
+                "language": "auto",
+                "audience": "包装设计师",
+                "goal": "活动报名",
+                "campaign": "packaging-workshop",
+                "destination": "https://example.com/workshop"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "各渠道文案和生成来源。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Generation"
+                },
+                "example": {
+                  "variants": {
+                    "xiaohongshu": "深圳的设计工作坊要聊聊包装回收。你最想改进哪个细节？",
+                    "linkedin": "What makes packaging easier to recycle? Join the design workshop in Shenzhen."
+                  },
+                  "source": "ai",
+                  "note": "请核对事实和语气。"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "413": {
+            "$ref": "#/components/responses/Status413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Status415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Status429"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/api/posts": {
+      "post": {
+        "operationId": "createDrafts",
+        "tags": [
+          "draft"
+        ],
+        "summary": "批量保存新草稿",
+        "description": "仅创建草稿。禁止传入 edit、connection 或 approved 为 true。保留 UUID 以核对提交结果，遇到冲突先检查工作区。",
+        "x-required-scope": "draft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftBatch"
+              },
+              "example": {
+                "approved": false,
+                "items": [
+                  {
+                    "id": "f3f286fd-44e3-40a9-98c0-4775893f5d35",
+                    "channel": "linkedin",
+                    "content": "What makes packaging easier to recycle? Join the design workshop in Shenzhen.",
+                    "due": 1800000000000,
+                    "campaign": "packaging-workshop",
+                    "destination": "https://example.com/workshop"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "草稿已写入工作区，等待人工审核。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Status413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Status415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Status429"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "post": {
+        "operationId": "recordConversion",
+        "tags": [
+          "event"
+        ],
+        "summary": "回传线索或成交",
+        "description": "落地页服务端读取 sx_post，核实业务事件后将其作为 postId。支持 sent、done、manual、unknown 状态的帖子。工作区内以 eventId 去重，完全相同的重试返回 duplicate 为 true。相同 eventId 改动帖子、类型或金额会返回 409。不传个人资料。",
+        "x-required-scope": "event",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Conversion"
+              },
+              "example": {
+                "postId": "f3f286fd-44e3-40a9-98c0-4775893f5d35",
+                "eventId": "sale:order_882",
+                "type": "sale",
+                "valueCents": 4900
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已处理事件，检查 duplicate 判断是否首次入账。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recorded"
+                },
+                "example": {
+                  "ok": true,
+                  "duplicate": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Status413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Status415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Status429"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/api/report": {
+      "get": {
+        "operationId": "readReport",
+        "tags": [
+          "report"
+        ],
+        "summary": "查看帖子效果",
+        "description": "只读。返回当前工作区最近最多 500 条帖子的状态、点击、线索、成交和销售额。支持按 campaign、channel 或 status 查询参数过滤。",
+        "x-required-scope": "report",
+        "parameters": [
+          {
+            "name": "campaign",
+            "in": "query",
+            "required": false,
+            "description": "按活动名称精确过滤。",
+            "schema": {
+              "$ref": "#/components/schemas/Campaign"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "按渠道 ID 精确过滤。",
+            "schema": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "按帖子交付状态精确过滤。",
+            "schema": {
+              "$ref": "#/components/schemas/Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "帖子级效果数据，不含正文。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                },
+                "example": {
+                  "posts": [
+                    {
+                      "id": "f3f286fd-44e3-40a9-98c0-4775893f5d35",
+                      "channel": "linkedin",
+                      "due": 1800000000000,
+                      "status": "sent",
+                      "campaign": "packaging-workshop",
+                      "clicks": 24,
+                      "leads": 2,
+                      "sales": 1,
+                      "revenue_cents": 4900
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Status429"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "AgentKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "在 Agent API 中为对应服务单独创建 draft、event 或 report 密钥，前缀为 sxa_。仅通过 Authorization 请求头从服务端发送。"
+      }
+    },
+    "schemas": {
+      "Channel": {
+        "type": "string",
+        "description": "渠道 ID。x-character-limits 给出最终文案的 Unicode 码点上限，包含追踪链接和换行。",
+        "enum": [
+          "xiaohongshu",
+          "wechat",
+          "weibo",
+          "douyin",
+          "bilibili",
+          "zhihu",
+          "kuaishou",
+          "wecom",
+          "feishu",
+          "dingtalk",
+          "x",
+          "linkedin",
+          "instagram",
+          "tiktok",
+          "threads",
+          "facebook",
+          "youtube",
+          "bluesky",
+          "mastodon",
+          "telegram",
+          "discord",
+          "slack",
+          "reddit",
+          "pinterest",
+          "other"
+        ],
+        "x-character-limits": {
+          "xiaohongshu": 1000,
+          "wechat": 4000,
+          "weibo": 140,
+          "douyin": 1000,
+          "bilibili": 1000,
+          "zhihu": 4000,
+          "kuaishou": 500,
+          "wecom": 512,
+          "feishu": 3000,
+          "dingtalk": 1000,
+          "x": 140,
+          "linkedin": 3000,
+          "instagram": 2200,
+          "tiktok": 2200,
+          "threads": 500,
+          "facebook": 4000,
+          "youtube": 4000,
+          "bluesky": 300,
+          "mastodon": 500,
+          "telegram": 4096,
+          "discord": 2000,
+          "slack": 3000,
+          "reddit": 4000,
+          "pinterest": 500,
+          "other": 4000
+        }
+      },
+      "PostId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$",
+        "description": "客户端为每条草稿生成的小写 UUID，同一条草稿重试时保持不变。"
+      },
+      "DueTime": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "description": "Unix 时间戳，单位为毫秒。建议使用未来 730 天内的时间，仍需人工审核。"
+      },
+      "Campaign": {
+        "type": "string",
+        "maxLength": 80,
+        "description": "活动标识，不能包含控制字符。用于报告分组和 utm_campaign。留空时跳转参数 utm_campaign 使用 sharex。不要包含个人资料。",
+        "pattern": "^[^\\u0000-\\u001f]*$"
+      },
+      "Destination": {
+        "type": "string",
+        "maxLength": 1500,
+        "description": "公开 HTTPS 落地页。使用域名，不带账号、密码、非默认端口或嵌套的 ShareX 追踪链接。正文不要重复此 URL。用户访问追踪链接时，落地页自动获得 utm_source、utm_medium、utm_campaign、utm_content（原链接未指定时设为帖子 UUID）和 sx_post。",
+        "format": "uri",
+        "pattern": "^https://"
+      },
+      "Brief": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt",
+          "channels",
+          "tone",
+          "language"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "maxLength": 2400,
+            "description": "事实与创作要求，排除密钥和个人资料。"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Channel"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "tone": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "maxLength": 60,
+            "description": "语气风格。"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "zh",
+              "en"
+            ],
+            "description": "auto 按渠道所属区域生成简体中文或英文。模板保留原文语言。"
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "品牌写作规范。"
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "希望触达的受众。"
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "期望读者采取的行动。"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/Destination"
+          }
+        }
+      },
+      "Generation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "variants",
+          "source",
+          "note"
+        ],
+        "properties": {
+          "variants": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 6,
+            "propertyNames": {
+              "$ref": "#/components/schemas/Channel"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "键为渠道 ID，值为待审核的文案。"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "template"
+            ],
+            "description": "template 表示使用原文模板，未完成 AI 本地化。"
+          },
+          "note": {
+            "type": "string",
+            "description": "向审核人展示的生成说明。"
+          }
+        }
+      },
+      "Draft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "channel",
+          "content",
+          "due"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PostId"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "maxLength": 8000,
+            "description": "纯文本。遵守 Channel 的渠道上限。指定 destination 时预留 58 个码点，发布或复制时系统会自动追加两个换行和 https://sharex.us/r/{id}。"
+          },
+          "due": {
+            "$ref": "#/components/schemas/DueTime"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/Destination"
+          }
+        }
+      },
+      "DraftBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "default": false,
+            "description": "仅允许省略或为 false。Agent 无权批准或发布。"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "description": "同一请求中，帖子 ID 和渠道各自不可重复。每条都需重新带上需要的 campaign 和 destination。"
+          }
+        }
+      },
+      "Accepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        }
+      },
+      "Status": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "scheduled",
+          "manual",
+          "sending",
+          "sent",
+          "unknown",
+          "failed",
+          "cancelled",
+          "done"
+        ],
+        "description": "draft 待审核，scheduled 已排期，manual 待人工发布，sending 发送中，sent 平台已接收，unknown 待核实，failed 失败，cancelled 已取消，done 人工确认完成。"
+      },
+      "Report": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posts"
+        ],
+        "properties": {
+          "posts": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/Performance"
+            },
+            "description": "按帖子更新时间倒序返回最多 500 条，包含草稿，不含正文和渠道凭据。"
+          }
+        }
+      },
+      "Performance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "channel",
+          "due",
+          "status",
+          "campaign",
+          "clicks",
+          "leads",
+          "sales",
+          "revenue_cents"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PostId"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "due": {
+            "$ref": "#/components/schemas/DueTime"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          },
+          "clicks": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "追踪链接点击次数，可能含重复访问和链接预览。"
+          },
+          "leads": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "去重后的线索事件数。"
+          },
+          "sales": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "去重后的成交事件数。"
+          },
+          "revenue_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "成交金额合计，单位为美分。"
+          }
+        }
+      },
+      "EventId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[a-zA-Z0-9:_.-]{1,100}$",
+        "description": "工作区内唯一且不含个人资料的业务事件 ID。同一事件重试沿用此值，不同事件、类型和帖子不能复用。"
+      },
+      "Conversion": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Lead"
+          },
+          {
+            "$ref": "#/components/schemas/Sale"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "lead": "#/components/schemas/Lead",
+            "sale": "#/components/schemas/Sale"
+          }
+        }
+      },
+      "Lead": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "postId",
+          "eventId",
+          "type"
+        ],
+        "properties": {
+          "postId": {
+            "$ref": "#/components/schemas/PostId"
+          },
+          "eventId": {
+            "$ref": "#/components/schemas/EventId"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "lead"
+            ]
+          }
+        }
+      },
+      "Sale": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "postId",
+          "eventId",
+          "type",
+          "valueCents"
+        ],
+        "properties": {
+          "postId": {
+            "$ref": "#/components/schemas/PostId"
+          },
+          "eventId": {
+            "$ref": "#/components/schemas/EventId"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "sale"
+            ]
+          },
+          "valueCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "已确认的成交金额，单位为美分。"
+          }
+        }
+      },
+      "Recorded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "duplicate"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "true 表示该工作区已记录此 eventId，本次不再累计。"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Status400": {
+        "description": "请求字段或业务条件无效。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status401": {
+        "description": "密钥无效或已撤销。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status403": {
+        "description": "密钥权限不足或跨站请求被拒绝。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status404": {
+        "description": "对应资源不可用。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status409": {
+        "description": "帖子 UUID 冲突，或同一事件 ID 的帖子、类型或金额与原记录不符。请先核对原记录。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status413": {
+        "description": "JSON 请求体超过 120000 字节。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status415": {
+        "description": "请求体须为 application/json。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status429": {
+        "description": "请求受限，请稍后再试。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unexpected": {
+        "description": "操作未完成，重试时保留业务标识。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

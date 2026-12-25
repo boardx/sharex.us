@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="用 ShareX GTM Agent API 生成多渠道文案、保存草稿、回传转化并读取销售效果。包含 Node.js 示例、渠道限制与 OpenAPI 规范。">
+  <title>接入 ShareX GTM Agent · 开发者文档</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="canonical" href="https://sharex.us/agents">
+  <style>
+    :root {
+      --ink: #20222e;
+      --text: #535869;
+      --muted: #73788d;
+      --purple: #6454e9;
+      --link: #5545ce;
+      --tint: #f1efff;
+      --line: #e7e8ef;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font: 15px/1.75 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft Yahei', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      scroll-padding-top: 90px;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, h3, p, figure, pre { margin: 0 }
+    body { overflow-wrap: anywhere }
+    a { color: var(--link); text-decoration: none }
+    a:hover { text-decoration: underline; text-underline-offset: .23em }
+    :focus-visible { outline: 2px solid var(--purple); outline-offset: 4px }
+    svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none }
+    .wrap { width: min(1110px, 91%); margin-inline: auto }
+    header { position: sticky; z-index: 5; top: 0; background: white; border-bottom: 1px solid var(--line) }
+    header .wrap, .logo, header nav, .button, .path, .flow, .flow a, .icon, figcaption, footer { display: flex; align-items: center }
+    header .wrap { height: 68px; gap: 18px }
+    .logo { color: var(--ink); font-weight: 740; gap: 9px; font-size: 22px; letter-spacing: -.9px }
+    .logo:hover { text-decoration: none }
+    .edition { color: var(--text); font-size: 14px; padding-left: 18px; line-height: 1.4; border-left: 1px solid #d9dbe6 }
+    header nav { margin-left: auto; gap: 24px; font-size: 14px }
+    header nav a { color: var(--text) }
+    .button { padding: 7px 14px; gap: 8px; color: white; font-size: 13px; background: var(--purple); border-radius: 9px; border: 1px solid #5848dc; box-shadow: 0 2px 4px #4635be20 }
+    .button:hover { background: var(--link); text-decoration: none }
+    .button svg { width: 15px }
+    .page { display: grid; grid-template-columns: 211px minmax(0, 802px); gap: clamp(46px, 6vw, 88px) }
+    aside { border-right: 1px solid var(--line) }
+    aside nav { position: sticky; top: 95px; max-height: calc(100vh - 110px); overflow-y: auto; padding: 0 18px 16px 2px; margin-top: 40px }
+    aside h3 { margin: 26px 10px 6px; color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: .06em }
+    aside h3:first-child { margin-top: 0 }
+    aside a { display: flex; align-items: center; gap: 9px; padding: 8px 10px; font-size: 14px; color: var(--text); border-radius: 8px; margin: 2px 0 }
+    aside a:hover { color: var(--link); background: #f8f8fc; text-decoration: none }
+    aside a svg { width: 16px; height: 16px }
+    aside .verb { margin-left: auto; font-size: 10px; padding: 3px 5px }
+    body:not(:has(:target)) aside a[href="#start"],
+    body:has(#start:target) aside a[href="#start"],
+    body:has(#auth:target) aside a[href="#auth"],
+    body:has(#client:target) aside a[href="#client"],
+    body:has(#generate:target) aside a[href="#generate"],
+    body:has(#drafts:target) aside a[href="#drafts"],
+    body:has(#review:target) aside a[href="#review"],
+    body:has(#events:target) aside a[href="#events"],
+    body:has(#report:target) aside a[href="#report"],
+    body:has(#channels:target) aside a[href="#channels"],
+    body:has(#errors:target) aside a[href="#errors"] { color: var(--link); background: var(--tint); font-weight: 600 }
+    main { padding: 43px 0 0; min-width: 0 }
+    .mobile { display: none }
+    h1 { font-size: clamp(28px, 3.1vw, 39px); line-height: 1.25; font-weight: 700; letter-spacing: -.037em }
+    h2 { font-size: 24px; line-height: 1.4; letter-spacing: -.5px; font-weight: 665; margin-bottom: 12px }
+    h3 { font-size: 17px; margin: 24px 0 8px; font-weight: 620 }
+    p { text-wrap: pretty; color: var(--text); margin: 10px 0; line-height: 1.85 }
+    p.intro { font-size: 16px; max-width: 41em; margin-top: 14px }
+    strong { font-weight: 610; color: var(--ink) }
+    .flow { margin: 25px 0 36px; gap: 6px; padding: 17px 22px; background: #fbfaff; border-radius: 13px; border: 1px solid #e9e6fb; justify-content: space-between }
+    .flow a { gap: 10px; font-size: 14px; font-weight: 580; color: #363350 }
+    .flow a:hover { color: var(--link); text-decoration: none }
+    .flow > svg { stroke: #aba6cb; width: 16px }
+    .icon { flex: none; justify-content: center; width: 34px; height: 34px; background: #eae6ff; color: var(--purple); border-radius: 10px }
+    .icon.review { color: #a75f1d; background: #ffefd9 }
+    .icon.convert { color: #137961; background: #d9f5ec }
+    .icon.read { color: #3866ba; background: #e5ecff }
+    section + section { padding-top: 38px; margin-top: 40px; border-top: 1px solid var(--line) }
+    #auth { padding: 0; margin: 0; border: 0 }
+    code, pre, .verb { font-family: var(--mono) }
+    :not(pre) > code { font-size: .9em; padding: 2px 5px; background: #f3f3f8; color: #454861; border-radius: 5px }
+    .path { margin-bottom: 12px; gap: 9px }
+    .path code { color: var(--ink); background: none; font-size: 14px; padding: 0 }
+    .path span:last-child { color: var(--muted); font: 12px var(--mono); padding-left: 11px; border-left: 1px solid #dcdde5; margin-left: 2px }
+    .verb { color: #5640c0; background: #efebff; font-size: 12px; font-weight: 650; border-radius: 5px; padding: 5px 7px; line-height: 1.1 }
+    .verb.get { color: #13765e; background: #e0f7ef }
+    .box { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; margin: 17px 0 }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: left; color: var(--text) }
+    th, td { padding: 10px 15px }
+    th { background: #f8f8fc; color: var(--text); font-size: 13px; font-weight: 580 }
+    td { border-top: 1px solid var(--line) }
+    .access td:first-child code { color: var(--link); background: var(--tint); font-weight: 550 }
+    .access td:nth-child(2) a { font: 12.5px/1.7 var(--mono); color: var(--ink); display: block; width: fit-content }
+    .access td:nth-child(2) a:hover { color: var(--link) }
+    .access td:last-child { font: 12.5px/1.6 var(--mono); color: #505469 }
+    .notice { color: #494668; background: #f7f6fe; border-left: 3px solid #8d80f2; font-size: 14px; padding: 12px 16px; border-radius: 0 7px 7px 0; margin: 18px 0 0 }
+    ul { padding-inline-start: 1.3em; color: var(--text); line-height: 1.85 }
+    li { margin: 7px 0 }
+    li::marker { color: var(--purple) }
+    figure { background: #202334; color: #ececf6; margin: 18px 0; border-radius: 12px; overflow: hidden }
+    figcaption { gap: 8px; font: 13px var(--mono); color: #eeefff; padding: 13px 19px; border-bottom: 1px solid #3a3c50; background: #292c40 }
+    figcaption svg { width: 17px; stroke: #b3a9ff }
+    figcaption small { margin-left: auto; font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #c0c4da }
+    pre { overflow-x: auto; padding: 18px 20px 21px; line-height: 1.8; tab-size: 2; font-size: 13px }
+    pre:focus-visible { outline-offset: -3px; outline-color: #bcafff }
+    .keyword { color: #c4b5ff }
+    .literal { color: #9be3ca }
+    .comment { color: #b4bbd3 }
+    .number { color: #ffcc9e }
+    .directory { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 14px }
+    .directory h3 { margin: 8px 0 0; font-size: 15px }
+    .directory .box { margin: 8px 0 0 }
+    .directory td:last-child, .directory th:last-child { text-align: right; font-variant-numeric: tabular-nums }
+    .directory td, .directory th { padding: 7px 10px }
+    .directory code { padding: 0; background: none }
+    .errors td:first-child { white-space: nowrap; font-family: var(--mono); color: var(--ink) }
+    footer { justify-content: space-between; margin-top: 45px; border-top: 1px solid var(--line); padding: 24px 0 44px; font-size: 13px }
+    @media (max-width: 1000px) {
+      .page { grid-template-columns: 180px minmax(0, 1fr); gap: 32px }
+      .flow { padding: 14px 11px }
+      .flow a { gap: 6px }
+      aside a { padding-inline: 7px; gap: 5px }
+      aside nav { padding-right: 10px }
+    }
+    @media (max-width: 880px) {
+      aside { display: none }
+      .page { display: block; max-width: 734px }
+      main { padding-top: 24px }
+      .mobile { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); gap: 8px 19px; padding-bottom: 15px; margin-bottom: 25px; font-size: 13px }
+      .mobile a { color: var(--text) }
+    }
+    @media (max-width: 650px) {
+      :root { font-size: 14px; scroll-padding-top: 72px }
+      .edition { display: none }
+      .mobile { gap: 6px; justify-content: space-between; font-size: 12px }
+      .mobile a { padding-block: 4px }
+      header .wrap { gap: 6px; height: 57px }
+      header nav { gap: 12px; font-size: 12px }
+      .logo { font-size: 19px; gap: 6px }
+      .logo img { width: 27px; height: 27px }
+      .button { padding: 6px 10px; font-size: 12px }
+      .button svg { display: none }
+      .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 15px; margin: 20px 0 28px }
+      .flow a { gap: 9px; font-size: 13px }
+      .flow > svg { display: none }
+      p.intro { font-size: 15px }
+      section + section { margin-top: 30px; padding-top: 26px }
+      h2 { font-size: 21px }
+      .box table { font-size: 13px }
+      th,td { padding: 9px }
+      .access thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
+      .access tr { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 2px; padding: 11px 13px }
+      .access tr + tr { border-top: 1px solid var(--line) }
+      .access td { padding: 0; border: none }
+      .access td:first-child { grid-row: span 2 }
+      .access td:last-child { font-size: 11px; color: #656981 }
+      .directory { grid-template-columns: 1fr; row-gap: 12px }
+      .notice { padding: 11px 12px; font-size: 13px }
+      pre { font-size: 12px; padding: 14px }
+      figcaption { padding: 12px 14px; font-size: 12px }
+      .errors td:first-child { white-space: normal; min-width: 70px }
+    }
+    @media (max-width: 365px) {
+      header nav a:nth-child(2) { display: none }
+      h1 { font-size: 25px }
+      .flow { padding: 12px 9px; gap: 10px }
+    }
+    @media print {
+      header, aside, footer, .mobile { display: none }
+      .wrap, .page { width: 100%; display: block }
+      figure, tr { break-inside: avoid }
+      pre { white-space: pre-wrap }
+      figure, figcaption, pre, pre span { color: black !important; background: white }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="ShareX 首页"><img src="/mark.svg" alt="" width="34" height="34">ShareX</a>
+      <span class="edition">开发者文档</span>
+      <nav aria-label="文档资源">
+        <a href="/openapi.json">OpenAPI</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/" class="button">进入工作区 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <div class="wrap page">
+    <aside>
+      <nav aria-label="页内导航">
+        <h3>开始使用</h3>
+        <a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></svg> 接入概览</a>
+        <a href="#auth"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="m11 13 10-10m-4 4 3 3m-6 0 2 2"/></svg> 创建密钥</a>
+        <a href="#client"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> 请求示例</a>
+        <h3>接口与流程</h3>
+        <a href="#generate">生成文案 <span class="verb">POST</span></a>
+        <a href="#drafts">保存草稿 <span class="verb">POST</span></a>
+        <a href="#review">审核与追踪链接</a>
+        <a href="#events">回传转化 <span class="verb">POST</span></a>
+        <a href="#report">读取报告 <span class="verb get">GET</span></a>
+        <h3>参考</h3>
+        <a href="#channels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg> 渠道与字数</a>
+        <a href="#errors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.3"/></svg> 错误与重试</a>
+      </nav>
+    </aside>
+    <main>
+      <nav class="mobile" aria-label="快速跳转">
+        <a href="#auth">密钥</a><a href="#client">示例</a><a href="#generate">文案</a><a href="#drafts">草稿</a><a href="#review">追踪</a><a href="#events">转化</a><a href="#report">报告</a><a href="#channels">渠道</a><a href="#errors">错误</a>
+      </nav>
+      <section id="start">
+        <h1>接入 ShareX GTM Agent</h1>
+        <p class="intro">让 Agent 为同一场活动起草小红书和 LinkedIn 文案。编辑审核发布后，用每条帖子的专属链接追踪点击、报名和成交金额。</p>
+        <div class="flow">
+          <a href="#generate"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M18.5 2.5a2 2 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></span>起草文案</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+          <a href="#review"><span class="icon review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z M8.5 11.5l2.5 2.5 5-5"/></svg></span>人工审核</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+          <a href="#events"><span class="icon convert"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="15" rx="3"/><path d="M8 9V6a4 4 0 0 1 8 0v3m-7 6 2 2 4-4"/></svg></span>回传转化</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+          <a href="#report"><span class="icon read"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M8 16v-5m5 5V5m5 11V8"/></svg></span>读取报告</a>
+        </div>
+      </section>
+      <section id="auth">
+        <h2>为每个服务创建密钥</h2>
+        <p>在<a href="/">工作区</a>打开「Agent API」，点击「创建密钥」。每把密钥只授予一种权限，先选「生成并提交新草稿」。</p>
+        <div class="box">
+          <table class="access" aria-label="权限与环境变量">
+            <thead><tr><th>权限</th><th>允许调用的接口</th><th>示例环境变量</th></tr></thead>
+            <tbody>
+              <tr><td><code>draft</code></td><td><a href="#generate">POST /api/generate</a><a href="#drafts">POST /api/posts</a></td><td>SHAREX_DRAFT_KEY</td></tr>
+              <tr><td><code>event</code></td><td><a href="#events">POST /api/events</a></td><td>SHAREX_EVENT_KEY</td></tr>
+              <tr><td><code>report</code></td><td><a href="#report">GET /api/report</a></td><td>SHAREX_REPORT_KEY</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>密钥以 <code>sxa_</code> 开头，仅在创建时完整显示。保存到服务端的密钥管理器，再注入相应的环境变量。避免写入提示词、前端、日志和代码仓库。泄露后立即在原页面撤销。</p>
+        <p class="notice"><strong>发布必须由人审核。</strong> Agent 无权批准排期、指定账号、编辑或发布已有帖子。请勿把工作区登录密钥交给 Agent。</p>
+      </section>
+      <section id="client">
+        <h2>准备请求客户端</h2>
+        <p>以下示例使用 Node.js 22 的内置功能。将各段代码按文件名保存到同一目录。所有请求发往 <code>https://sharex.us</code>，通过 <code>Authorization</code> 请求头提交 Bearer 密钥。</p>
+        <figure>
+          <figcaption><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> client.mjs <small>JavaScript</small></figcaption>
+          <pre tabindex="0"><code><span class="keyword">export</span> <span class="keyword">async</span> <span class="keyword">function</span> sharex(path, key, data) {
+  <span class="keyword">if</span> (!key?.startsWith(<span class="literal">'sxa_'</span>)) <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="literal">'缺少 Agent 密钥'</span>)
+  <span class="keyword">const</span> res = <span class="keyword">await</span> fetch(<span class="literal">'https://sharex.us/api/'</span> + path, {
+    method: data ? <span class="literal">'POST'</span> : <span class="literal">'GET'</span>,
+    headers: {
+      Authorization: <span class="literal">'Bearer '</span> + key,
+      <span class="literal">'Content-Type'</span>: <span class="literal">'application/json'</span>,
+    },
+    body: data ? JSON.stringify(data) : <span class="keyword">undefined</span>,
+    signal: AbortSignal.timeout(<span class="number">45_000</span>),
+    redirect: <span class="literal">'error'</span>,
+  })
+  <span class="keyword">const</span> result = <span class="keyword">await</span> res.json()
+  <span class="keyword">if</span> (!res.ok) <span class="keyword">throw</span> <span class="keyword">new</span> Error(res.status + <span class="literal">' '</span> + result.error)
+  <span class="keyword">return</span> result
+}</code></pre>
+        </figure>
+        <p>先运行 <code>node generate.mjs</code>，核对本地的 <code>drafts.json</code>，再运行 <code>node submit.mjs</code>。已有成稿的服务可以直接按下方格式<a href="#drafts">保存草稿</a>。</p>
+      </section>
+      <section id="generate">
+        <div class="path"><span class="verb">POST</span><code>/api/generate</code><span>draft</span></div>
+        <h2>按渠道生成文案</h2>
+        <p>一次选择 1 至 6 个不同的<a href="#channels">渠道 ID</a>。这个示例把活动信息转成两份文案，保留每条草稿的 UUID 和建议时间，暂时只写入本地文件。</p>
+        <p>需要追踪点击时，将 <code>LANDING_URL</code> 配置为自己的公开 HTTPS 落地页。生成时传入它可为链接预留字数。若省略此变量，帖子将不带追踪链接。</p>
+        <figure>
+          <figcaption><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> generate.mjs <small>JavaScript</small></figcaption>
+          <pre tabindex="0"><code><span class="keyword">import</span> { writeFile } <span class="keyword">from</span> <span class="literal">'node:fs/promises'</span>
+<span class="keyword">import</span> { sharex } <span class="keyword">from</span> <span class="literal">'./client.mjs'</span>
+
+<span class="keyword">const</span> tracking = {
+  campaign: <span class="literal">'packaging-workshop'</span>,
+  destination: process.env.LANDING_URL,
+}
+<span class="keyword">const</span> result = <span class="keyword">await</span> sharex(<span class="literal">'generate'</span>, process.env.SHAREX_DRAFT_KEY, {
+  prompt: <span class="literal">'深圳设计工作坊将讨论如何让包装更易回收，欢迎设计团队参加。'</span>,
+  audience: <span class="literal">'产品设计师与品牌负责人'</span>,
+  goal: <span class="literal">'邀请读者报名'</span>,
+  tone: <span class="literal">'简短、具体'</span>,
+  brand: <span class="literal">'避免夸张承诺，保留活动城市'</span>,
+  channels: [<span class="literal">'xiaohongshu'</span>, <span class="literal">'linkedin'</span>],
+  language: <span class="literal">'auto'</span>,
+  ...tracking,
+})
+
+console.log(result.source, result.note)
+<span class="keyword">const</span> due = Date.now() + <span class="number">24</span> * <span class="number">60</span> * <span class="number">60</span> * <span class="number">1000</span>
+<span class="keyword">const</span> items = Object.entries(result.variants).map(([channel, content]) =&gt; ({
+  id: crypto.randomUUID(), channel, content, due, ...tracking,
+}))
+
+<span class="comment">// 先保存每条草稿的 ID，避免重试时重复创建</span>
+<span class="keyword">await</span> writeFile(<span class="literal">'drafts.json'</span>, JSON.stringify(items, null, <span class="number">2</span>), {
+  flag: <span class="literal">'wx'</span>, mode: <span class="number">0o600</span>,
+})</code></pre>
+        </figure>
+        <ul>
+          <li>必填 <code>prompt</code>、<code>tone</code>、<code>language</code> 和 <code>channels</code>。原始简报上限 2,400，语气上限 60。</li>
+          <li><code>auto</code> 按渠道地区选择简体中文或英文。也可用 <code>zh</code> 或 <code>en</code> 统一语言。</li>
+          <li>可选的 <code>audience</code>、<code>goal</code>、<code>brand</code> 长度上限分别为 240、160、500。请求字段长度按 JavaScript 字符串的 <code>.length</code> 计算。</li>
+        </ul>
+        <p>响应含 <code>variants</code>、<code>source</code> 和 <code>note</code>。若来源为 <code>template</code>，系统保留了原文语言，请先核对是否需要翻译。示例用独占写入保护已有文件，开始新活动前请先归档旧文件。</p>
+      </section>
+      <section id="drafts">
+        <div class="path"><span class="verb">POST</span><code>/api/posts</code><span>draft</span></div>
+        <h2>保存到工作区草稿箱</h2>
+        <p>请求的 <code>items</code> 数组包含 1 至 6 条新草稿。每条都要有不同的 <code>id</code> 和 <code>channel</code>。提交时保留 <code>campaign</code> 和 <code>destination</code>，生成接口不会替你保存它们。</p>
+        <figure>
+          <figcaption><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> submit.mjs <small>JavaScript</small></figcaption>
+          <pre tabindex="0"><code><span class="keyword">import</span> { readFile } <span class="keyword">from</span> <span class="literal">'node:fs/promises'</span>
+<span class="keyword">import</span> { sharex } <span class="keyword">from</span> <span class="literal">'./client.mjs'</span>
+
+<span class="keyword">const</span> items = JSON.parse(<span class="keyword">await</span> readFile(<span class="literal">'drafts.json'</span>, <span class="literal">'utf8'</span>))
+<span class="keyword">const</span> result = <span class="keyword">await</span> sharex(<span class="literal">'posts'</span>, process.env.SHAREX_DRAFT_KEY, {
+  approved: <span class="keyword">false</span>,
+  items,
+})
+console.log(result, items.map(item =&gt; item.id))</code></pre>
+        </figure>
+        <ul>
+          <li><code>id</code> 使用客户端生成的小写 UUID。<code>channel</code> 填写渠道 ID，<code>content</code> 填写纯文本。</li>
+          <li><code>due</code> 是建议的发布时间，用 Unix 毫秒整数表示。建议在当前时间之后、未来 730 天内选择。</li>
+          <li><code>campaign</code> 可省略。活动标识最多 80 个字符，避免控制字符和个人信息。</li>
+          <li><code>destination</code> 可省略。最多 1,500 个字符，使用公开 HTTPS 域名，不能带账号、密码、非默认端口或嵌套的 ShareX 追踪链接。</li>
+          <li><code>approved</code> 只能省略或设为 <code>false</code>。不得提交 <code>edit</code> 或 <code>connection</code>。</li>
+        </ul>
+        <p class="notice">收到 <code>{"ok":true}</code> 表示草稿已经保存，仍待人工审核。若提交超时，先用原有 UUID 核对报告或工作区。更换 UUID 重试可能产生重复草稿。</p>
+      </section>
+      <section id="review">
+        <h2>人工审核与追踪链接</h2>
+        <p>编辑在工作区核对文案、账号、落地页和时间，再批准排期。已授权且支持直发的渠道由系统提交。需要人工操作的渠道，请编辑复制文案到原平台完成发布。</p>
+        <p>填写落地页后，ShareX 会在发布或复制时自动追加两个换行和 <code>https://sharex.us/r/{postUUID}</code>，共占 <strong>58 个 Unicode 码点</strong>。正文中请勿重复放入落地页或追踪链接。比如 X 的上限为 140，带追踪链接时正文最多 82 个码点。</p>
+        <p>帖子进入平台发送或人工交付阶段后，专属链接才会跳转。ShareX 会设置以下查询参数，覆盖落地页中已有的同名参数。</p>
+        <div class="box">
+          <table aria-label="落地页查询参数">
+            <thead><tr><th>参数</th><th>取值</th></tr></thead>
+            <tbody>
+              <tr><td><code>utm_source</code></td><td>渠道 ID，例如 <code>linkedin</code></td></tr>
+              <tr><td><code>utm_medium</code></td><td>固定为 <code>social</code></td></tr>
+              <tr><td><code>utm_campaign</code></td><td>活动标识，未填写时为 <code>sharex</code></td></tr>
+              <tr><td><code>utm_content</code></td><td>帖子 UUID（目标链接未预设 <code>utm_content</code> 时自动写入，便于外部分析工具区分 A/B 帖）</td></tr>
+              <tr><td><code>sx_post</code></td><td>帖子 UUID，用于转化事件中的 <code>postId</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>在落地页服务端读取 <code>new URL(request.url).searchParams.get('sx_post')</code>，将它与后续表单或订单关联。访客可以修改 URL，务必在服务端核实业务事件与金额。</p>
+      </section>
+      <section id="events">
+        <div class="path"><span class="verb">POST</span><code>/api/events</code><span>event</span></div>
+        <h2>回传线索和成交</h2>
+        <p>报名成功时发送 <code>lead</code> 并省略金额。确认成交后另发 <code>sale</code>，必填 <code>valueCents</code>，取值为 1 至 100,000,000 的整数美分。49 美元对应 <code>4900</code>。</p>
+        <figure>
+          <figcaption><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> event.mjs <small>JavaScript</small></figcaption>
+          <pre tabindex="0"><code><span class="keyword">import</span> { sharex } <span class="keyword">from</span> <span class="literal">'./client.mjs'</span>
+
+<span class="keyword">const</span> [postId, type, eventId, cents] = process.argv.slice(<span class="number">2</span>)
+<span class="keyword">if</span> (!postId || !eventId || ![<span class="literal">'lead'</span>, <span class="literal">'sale'</span>].includes(type)) {
+  <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="literal">'缺少帖子 ID、转化类型或事件 ID'</span>)
+}
+<span class="keyword">const</span> event = { postId, type, eventId }
+<span class="keyword">if</span> (type === <span class="literal">'sale'</span>) {
+  <span class="keyword">const</span> amount = Number(cents)
+  <span class="keyword">if</span> (!Number.isSafeInteger(amount) || amount &lt; <span class="number">1</span> || amount &gt; <span class="number">100000000</span>) {
+    <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="literal">'请用整数美分表示已确认的成交金额'</span>)
+  }
+  event.valueCents = amount
+}
+
+<span class="keyword">const</span> result = <span class="keyword">await</span> sharex(<span class="literal">'events'</span>, process.env.SHAREX_EVENT_KEY, event)
+console.log(result.duplicate ? <span class="literal">'此前已记录'</span> : <span class="literal">'已记录新转化'</span>)</code></pre>
+        </figure>
+        <p>将 <code>POST_ID</code> 设为落地页收到的真实帖子 UUID。下面两行分别演示一次报名和一次成交，仅在业务系统已确认对应事件时运行，并换成自己的事件编号。</p>
+        <figure>
+          <figcaption><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> 服务端命令行 <small>Shell</small></figcaption>
+          <pre tabindex="0"><code>node event.mjs "$POST_ID" lead lead:form_821
+node event.mjs "$POST_ID" sale sale:order_882 4900</code></pre>
+        </figure>
+        <p><code>eventId</code> 长 1 至 100，仅支持英文字母、数字和 <code>: _ . -</code>。请使用不含姓名、手机或邮箱的稳定编号。一个工作区的所有帖子与事件类型共用同一组编号。</p>
+        <p>首次成功响应为 <code>{"ok":true,"duplicate":false}</code>。原样重试会返回 <code>duplicate: true</code>，不会重复累计。对同一编号修改帖子、类型或金额会触发 <code>409</code>。同一笔业务只选择接口回传或人工登记其中一种方式。</p>
+      </section>
+      <section id="report">
+        <div class="path"><span class="verb get">GET</span><code>/api/report</code><span>report</span></div>
+        <h2>按活动读取成效报告</h2>
+        <p>运行 <code>node report.mjs</code>，对比这次活动中两条帖子的表现。支持携带可选查询参数 <code>?campaign=…&amp;channel=…&amp;status=…</code> 直接在服务端过滤。接口返回 <code>posts</code> 数组，按更新时间倒序最多 500 条。记录包括草稿，不含帖子正文、渠道凭据或客户资料。</p>
+        <figure>
+          <figcaption><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> report.mjs <small>JavaScript</small></figcaption>
+          <pre tabindex="0"><code><span class="keyword">import</span> { sharex } <span class="keyword">from</span> <span class="literal">'./client.mjs'</span>
+
+<span class="keyword">const</span> { posts } = <span class="keyword">await</span> sharex(<span class="literal">'report'</span>, process.env.SHAREX_REPORT_KEY)
+<span class="keyword">const</span> campaign = posts.filter(p =&gt; p.campaign === <span class="literal">'packaging-workshop'</span>)
+console.table(campaign.map(p =&gt; ({
+  id: p.id,
+  channel: p.channel,
+  status: p.status,
+  clicks: p.clicks,
+  leads: p.leads,
+  sales: p.sales,
+  revenueUSD: (p.revenue_cents / <span class="number">100</span>).toFixed(<span class="number">2</span>),
+})))</code></pre>
+        </figure>
+        <p>每条还包含 <code>campaign</code> 和 <code>due</code>。<code>clicks</code> 计算链接访问次数，可能包含重复或预览请求。<code>leads</code> 与 <code>sales</code> 分别统计去重后的线索和成交事件。<code>revenue_cents</code> 是累计成交金额，单位为美分。</p>
+        <p>检查 <code>status</code> 判断交付进度。<code>draft</code> 待审核，<code>scheduled</code> 已排期，<code>manual</code> 待人工发布，<code>sending</code> 发送中，<code>sent</code> 平台已接收，<code>done</code> 人工确认完成。遇到 <code>unknown</code> 先到平台核实，避免重复发布。失败和取消分别为 <code>failed</code> 与 <code>cancelled</code>。</p>
+      </section>
+      <section id="channels">
+        <h2>渠道 ID 与字数上限</h2>
+        <p>这里列出工作区的文案上限，计算方式为 <code>Array.from(最终文案).length</code>，包含换行和追踪链接。能起草的平台不一定支持自动发布。微信公众号直发时，首行标题最多 32 个码点，换行后另写正文。</p>
+        <div class="directory"><div><h3>中国平台</h3><div class="box"><table><thead><tr><th>渠道</th><th>ID</th><th>上限</th></tr></thead><tbody>
+<tr><td>小红书</td><td><code>xiaohongshu</code></td><td>1000</td></tr>
+<tr><td>微信公众号</td><td><code>wechat</code></td><td>4000</td></tr>
+<tr><td>微博</td><td><code>weibo</code></td><td>140</td></tr>
+<tr><td>抖音</td><td><code>douyin</code></td><td>1000</td></tr>
+<tr><td>哔哩哔哩</td><td><code>bilibili</code></td><td>1000</td></tr>
+<tr><td>知乎</td><td><code>zhihu</code></td><td>4000</td></tr>
+<tr><td>快手</td><td><code>kuaishou</code></td><td>500</td></tr>
+<tr><td>企业微信</td><td><code>wecom</code></td><td>512</td></tr>
+<tr><td>飞书</td><td><code>feishu</code></td><td>3000</td></tr>
+<tr><td>钉钉</td><td><code>dingtalk</code></td><td>1000</td></tr>
+</tbody></table></div></div>
+<div><h3>海外平台及其他</h3><div class="box"><table><thead><tr><th>渠道</th><th>ID</th><th>上限</th></tr></thead><tbody>
+<tr><td>X</td><td><code>x</code></td><td>140</td></tr>
+<tr><td>LinkedIn</td><td><code>linkedin</code></td><td>3000</td></tr>
+<tr><td>Instagram</td><td><code>instagram</code></td><td>2200</td></tr>
+<tr><td>TikTok</td><td><code>tiktok</code></td><td>2200</td></tr>
+<tr><td>Threads</td><td><code>threads</code></td><td>500</td></tr>
+<tr><td>Facebook</td><td><code>facebook</code></td><td>4000</td></tr>
+<tr><td>YouTube</td><td><code>youtube</code></td><td>4000</td></tr>
+<tr><td>Bluesky</td><td><code>bluesky</code></td><td>300</td></tr>
+<tr><td>Mastodon</td><td><code>mastodon</code></td><td>500</td></tr>
+<tr><td>Telegram</td><td><code>telegram</code></td><td>4096</td></tr>
+<tr><td>Discord</td><td><code>discord</code></td><td>2000</td></tr>
+<tr><td>Slack</td><td><code>slack</code></td><td>3000</td></tr>
+<tr><td>Reddit</td><td><code>reddit</code></td><td>4000</td></tr>
+<tr><td>Pinterest</td><td><code>pinterest</code></td><td>500</td></tr>
+<tr><td>其他平台</td><td><code>other</code></td><td>4000</td></tr>
+</tbody></table></div></div></div>
+      </section>
+      <section id="errors">
+        <h2>错误处理与重试</h2>
+        <p>接口错误通常以 JSON 返回 <code>error</code> 字段。客户端应先检查 HTTP 状态码，再决定是否重试。</p>
+        <div class="box">
+          <table class="errors" aria-label="常见错误与处理">
+            <thead><tr><th>HTTP</th><th>建议操作</th></tr></thead>
+            <tbody>
+              <tr><td>400</td><td>检查渠道是否重复、时间单位、链接格式和最终文案长度。</td></tr>
+              <tr><td>401</td><td>检查密钥是否有效或已撤销，确认环境变量和 Bearer 请求头。</td></tr>
+              <tr><td>403</td><td>核对权限，确认通过服务端调用，移除审核、编辑或发送账号字段。</td></tr>
+              <tr><td>404</td><td>检查帖子和工作区。仅 <code>sent</code>、<code>manual</code>、<code>done</code>、<code>unknown</code> 状态可接收转化。</td></tr>
+              <tr><td>409</td><td>草稿 UUID 冲突或事件编号已用于不同记录。核对原始请求，避免生成重复数据。</td></tr>
+              <tr><td>413 / 415</td><td>保持请求体不超过 120,000 字节，设置 <code>Content-Type: application/json</code>。</td></tr>
+              <tr><td>429 / 5xx</td><td>延长重试间隔并限制次数。保留原始载荷和标识，提交草稿前先核对写入状态。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <footer><a href="/openapi.json">查看 OpenAPI 规范</a><a href="#start">返回顶部 ↑</a></footer>
+    </main>
+  </div>
+</body>
+</html>

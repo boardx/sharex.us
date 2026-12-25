@@ -1,0 +1,25 @@
+# ShareX GTM Agent API
+
+> ShareX 让 Agent 按渠道起草中英文内容、追踪落地页点击、接收业务转化并读取帖子效果。工作区的编辑负责审阅和发布。Agent 密钥不具备批准、发布、绑定账号、编辑或删除已有帖子的权限。
+
+## 接入资料
+
+- [中文指南与 Node.js 示例](https://sharex.us/agents)
+- [OpenAPI 3.1 接口定义](https://sharex.us/openapi.json)
+- [工作区](https://sharex.us/) 登录后在「Agent API」按用途创建或撤销密钥。
+- [渠道 ID 与字数限制](https://sharex.us/agents#channels)
+
+## 鉴权
+
+根地址为 https://sharex.us 。仅在服务端通过 Authorization 请求头发送 Bearer <AGENT_KEY>。为每种用途分配独立的 sxa_ 密钥，权限由接口定义的 x-required-scope 标明。禁止使用工作区登录密钥代替 Agent 密钥。不要向对话、模型、浏览器、URL 或日志提供密钥。POST 请求使用 application/json。
+
+## 起草内容
+
+- [POST /api/generate](https://sharex.us/agents#generate) 需要 draft 权限。必填 prompt、tone、language 和 channels。一次选 1 至 6 个不同渠道。language 支持 auto、zh、en。可加 brand、audience、goal、campaign、destination。只生成文案，不会保存。核对 variants、source 和 note。template 保留原文语言，不能假定已翻译。
+- [POST /api/posts](https://sharex.us/agents#drafts) 需要 draft 权限。items 含 1 至 6 条新草稿，每条提交唯一小写 UUID 作为 id，以及 channel、content、due。due 使用 Unix 毫秒整数。同批渠道不可重复。按需为每条再次传 campaign 和 destination。approved 仅可省略或设为 false。不得传 edit 或 connection。响应 {"ok":true} 只确认草稿保存成功。遇到超时或 409 先核对已保存的 UUID，不要换 ID 盲目重试。
+
+## 追踪转化
+
+- [人工审核与追踪链接](https://sharex.us/agents#review) 提供公开 HTTPS 落地页 destination 时，给两个换行和 https://sharex.us/r/{postUUID} 预留 58 个 Unicode 码点。正文中不要重复落地页或追踪链接。审核并交付后，ShareX 在跳转时设置 utm_source 为渠道、utm_medium 为 social、utm_campaign 为活动标识（默认 sharex）、utm_content 为帖子 UUID（若目标 URL 未预设 utm_content）、sx_post 为帖子 UUID。不要自动访问追踪链接，访问可能被计入点击。
+- [POST /api/events](https://sharex.us/agents#events) 需要 event 权限。仅在服务端核实真实转化后提交 postId、eventId、type。postId 取自 sx_post。eventId 仅限 1 至 100 个 ASCII 字母、数字和 : _ . - 。工作区内每个事件使用唯一 ID，重试时复用相同载荷。lead 省略金额。sale 必须提供 1 至 100000000 的整数 valueCents，单位为美分。不要提交个人资料。duplicate 为 true 表示已记录。复用 ID 但更改事件内容会返回 409。
+- [GET /api/report](https://sharex.us/agents#report) 需要 report 权限。可选查询参数 campaign、channel、status 用于服务端过滤。返回 posts，按更新时间倒序，最多 500 条。字段为 id、channel、due、status、campaign、clicks、leads、sales、revenue_cents。没有帖子正文。金额单位为美分。点击次数可能包含重复访问，不能推断独立访客数。
