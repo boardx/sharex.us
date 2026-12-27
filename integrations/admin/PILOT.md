@@ -26,3 +26,13 @@ B03 中央签收覆盖本人访问与隔离，B08 覆盖自有域两个方向投
 - 冻结接口只传单个计数，无法直接支持 20 个业务视图的趋势序列、采样时间、价格、收入目标、任务分母和额度口径。保留各项目的本地聚合映射，中央统一制定扩展前不增加线上字段。ShareX 历史点、价格、计算器、品牌、资源数值、时间、决策建议、身份、登录校验和业务执行均已从示例剥离。
 - 预览使用固定演示 nonce 与合成身份，仅供离线比对。部署方必须使用真实受保护入口、项目专属受众与签名核验、逐请求 nonce 和 no-store。不要共享主站 Worker、令牌或任何真实数据。
 - 本地 1440 和 375 像素、中英文、九模块共 36/36。未在其余九个项目运行，不代表它们已上线。中央可与源版本逐项比对后自行合入唯一底座。
+
+## 2026-12-27 15:09 CST · B05/B06/B07/B13 项目侧验收
+
+ShareX Agent 在原 sharex-admin 上增加具名 NerveSummary.read()，不接受参数，默认 HTTP 路由仍由原 owner JWT 校验。中央仅可在管理员按需读取时通过 NERVE_SHAREX 指向该入口。机器信任边界为同账户有权发布服务绑定的管理员。未开公网传输、定时轮询、通用采集、自动审批或任何写入。中央绑定与登录读回由中央独立验收。
+
+- 生产版本 1422a62f-b190-4225-9158-c45483ac8e34 全量，路由不变，workers.dev 与预览关闭。异常先移除中央绑定，再将 sharex-admin 回退至 a10f3001-2dd5-4083-b85c-554c57da26e2。主业务 Worker 和 D1 无迁移。
+- 复验使用 node --test integrations/admin/runtime/nerve*.test.mjs。隔离 Miniflare 两个 Worker 和本地 D1 覆盖无参 RPC、重复读取、错误参数、超界、匿名 HTTP、无业务源、过期和敏感字段剔除。生产固定 SQL 在 07:07:50 UTC 读取 29 行、写入 0 行，通过本地中央 reader.project 与 classify。每次最多扫描 8 × 101 条业务表源记录，另有主键查询和 SQLite 内部操作。任一表超过 100 行整组不可用，扩容前需要分表预算与复验。源记录上限与供应商计量行数不同。
+- 共享账户近 31 天 GraphQL 估计 D1 读取 152856510，基于中央已核 Workers 已含额度核算。项目 token 无订阅账单接口权限，未单独验证实际发票。未向中央传资源量、金额、个人信息或 1–4 人的小样本。历史不回退，过期按原始 UTC 判断。以中央 2.0.2 字段及 operations-read v1 为准。
+- requests 为累计工具请求，dailyRequests 为 UTC 当日。eligible、converted 为官网归因注册和其中有首付记录的工作区。registered、trials、members、subscriptions、cancelled 排除内部结账测试。queued、published、channels、tasks、completed 仅自营工作区，tickets 为当前站内加邮件未结工单，unsubscribed 为当前退订记录。heartbeatAgeSec 为最近一次调度距查询的秒数。无独立订单、自动交付或到账证明时不推算。源查询时点不表示发生了新交易。
+- 本机证据位于 output/admin-rpc/ 下的 deployed.json、anonymous.json、tests.txt、usage.txt 和 check.json。项目侧通过不代表中央已可用。
