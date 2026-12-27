@@ -1,5 +1,7 @@
 # ShareX · Admin Foundation 1.0.0 · A2
 
+后续生产状态见 [A3 单独 Worker](runtime/README.md)。本页仅记录 A2 时点。
+
 负责人 ShareX 项目 Agent。只读候选未挂载。2026-12-27 12:15 北京时间只读检查 ShareX Worker 绑定名称，未发现 ADMIN_EMAIL 密钥。wrangler.jsonc 未配置同名变量。本项目未发现已验证的个人角色目录，边缘 Access 策略状态未知。中央管理员、工作区密钥、内部 Inbox 和请求头均不构成项目管理员授权。
 
 ## 本地复验
