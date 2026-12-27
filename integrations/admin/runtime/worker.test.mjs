@@ -109,3 +109,35 @@ test('stale API values suppressed and missing evidence fails closed', async () =
   assert.equal((await r.json()).count, null)
   assert.equal((await read(valid, undefined, {}, {})).status, 403)
 })
+test('D1 reads only after authorization, fallback never reported fresh', async () => {
+  let calls = 0
+  const settings = {
+    ...env,
+    DB: {
+      prepare: (q) => q,
+      batch: () => {
+        calls++
+        return [
+          [{ page_requests: 24, all_signups: 7 }],
+          [{ seen: now, owners: 1, mail: 0, web: 0 }],
+          [],
+          [{}],
+        ].map((results) => ({ success: true, results }))
+      },
+    },
+  }
+  const url = 'https://sharex.us/admin/api/gtm'
+  assert.equal((await read('invalid', url, {}, settings)).status, 403)
+  assert.equal(calls, 0)
+  const r = await read(valid, url, {}, settings)
+  assert.equal(r.headers.get('X-ShareX-Source'), 'D1')
+  assert.equal((await r.json()).count, 24)
+  const html = await (await read(valid, undefined, {}, settings)).text()
+  assert.match(html, /<strong>7<\/strong>/)
+  settings.DB.batch = () => {
+    throw Error('offline')
+  }
+  const fallback = await read(valid, url, {}, settings)
+  assert.equal(fallback.headers.get('X-ShareX-Source'), 'historical')
+  assert.equal((await fallback.json()).count, null)
+})

@@ -1,13 +1,13 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { modules, authorize } from '../foundation/sdk.mjs'
-import { dashboard } from './dashboard.mjs'
+import { render, summary } from './operations.mjs'
 import { snapshot } from '../adapter.mjs'
 const issuer = 'https://boardx.cloudflareaccess.com'
 const keys = createRemoteJWKSet(new URL(issuer + '/cdn-cgi/access/certs'), { timeoutDuration: 3500 })
 const headers = {
   'Cache-Control': 'private, no-store',
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Robots-Tag': 'noindex, nofollow',
@@ -53,26 +53,54 @@ export async function handle(request, env, key = keys) {
       return deny()
     const actor = { project: 'sharex', verified: true, kind: 'human', role: 'owner', id: p.sub }
     for (const k of index ? modules : [area]) authorize(actor, 'sharex', k)
-    const input = JSON.parse(env.HISTORY)
+    let input,
+      connected = false
+    if (env.DB) {
+      try {
+        input = await summary(env.DB)
+        connected = true
+      } catch {}
+    }
+    if (!connected) input = JSON.parse(env.HISTORY)
     const rows = snapshot(input)
     if (Date.parse(input.observed) > Date.now()) return deny()
-    const at = new Date(input.observed).toISOString().slice(0, 16).replace('T', ' ')
     if (index) {
       const nonce = crypto.randomUUID().replaceAll('-', '')
-      return new Response(dashboard(input, at, nonce), {
+      const ttl = Math.floor(p.exp * 1000 - Date.now())
+      if (!Number.isSafeInteger(ttl) || ttl <= 0) return deny()
+      const guard = `;(()=>{
+       const end=Date.now()+${ttl}
+       function lock(){document.body.replaceChildren('Session expired · 登录已过期。 Reload / 刷新')}
+       function check(){if(Date.now()>=end)lock()}
+       setTimeout(lock,${ttl})
+       addEventListener("pageshow",check)
+       document.addEventListener("visibilitychange",check)
+      })()`
+      return new Response(render(input, nonce, connected).replace('</script>', '\n' + guard + '</script>'), {
         headers: {
           ...headers,
           'Content-Type': 'text/html; charset=utf-8',
           'Content-Security-Policy':
-            headers['Content-Security-Policy'] + "; script-src 'nonce-" + nonce + "'; connect-src 'none'",
+            headers['Content-Security-Policy'] +
+            "; script-src 'nonce-" +
+            nonce +
+            "'; style-src 'nonce-" +
+            nonce +
+            "'; connect-src 'none'",
         },
       })
     }
     const { project_id, count, state } = rows[area]
-    const fresh = Date.now() - Date.parse(input.observed) <= 300000
+    const fresh = connected && Date.now() - Date.parse(input.observed) <= 300000
     return Response.json(
       { v: 1, project_id, area, state: fresh ? state : 'unknown', count: fresh ? count : null },
-      { headers: { ...headers, 'X-ShareX-Observed': new Date(input.observed).toISOString() } },
+      {
+        headers: {
+          ...headers,
+          'X-ShareX-Source': connected ? 'D1' : 'historical',
+          'X-ShareX-Observed': new Date(input.observed).toISOString(),
+        },
+      },
     )
   } catch {
     return deny()

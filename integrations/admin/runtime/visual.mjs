@@ -4,11 +4,20 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { handle } from './worker.mjs'
 import { modules } from '../foundation/sdk.mjs'
-const path = 'output/admin-v2/'
+const path = 'output/admin-202/'
 const env = {
   ADMIN_EMAIL: 'owner@example.invalid',
   SHAREX_AUD: 'f'.repeat(64),
   HISTORY: readFileSync(path + 'history.json', 'utf8'),
+}
+const sample = JSON.parse(env.HISTORY)
+env.DB = {
+  prepare: (q) => q,
+  batch: () =>
+    [[sample.counts], [sample.ops], [...sample.days].reverse(), [sample.plans]].map((results) => ({
+      success: true,
+      results,
+    })),
 }
 const { privateKey, publicKey } = await generateKeyPair('RS256')
 const token = await new SignJWT({
@@ -42,6 +51,7 @@ try {
     )
     return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() })
   })
+  await page.clock.install()
   await page.goto('https://sharex.us/admin')
   const seen = new Set()
   for (const width of [1440, 1090, 768, 375, 320]) {
@@ -69,20 +79,23 @@ try {
         if ((width === 1440 || width === 375) && ['overview', 'finance', 'resources'].includes(k))
           await page.screenshot({ path: path + k + '-' + width + '-' + lang + '.png', fullPage: true })
         if (k === 'finance') {
-          await page.fill('#plan0', '100')
-          assert.equal(await page.innerText('#run'), '$46,800')
-          await page.fill('#plan0', '-1')
+          await page.fill('.planner input >> nth=0', '100')
+          assert.equal(await page.innerText('#run'), 'USD 46,800.00')
+          await page.fill('.planner input >> nth=0', '-1')
           assert.equal(await page.innerText('#run'), '—')
-          await page.fill('#plan0', '0')
+          await page.fill('.planner input >> nth=0', '0')
         }
         if (k === 'audit') {
-          await page.locator('summary').first().click()
-          await page.locator('summary').first().click()
+          await page.locator('article:visible summary').first().click()
+          await page.locator('article:visible summary').first().click()
         }
       }
       console.log('PASS', width, lang, '9 sections')
     }
   }
+  await page.clock.fastForward(610000)
+  assert.match(await page.innerText('body'), /^Session expired/)
+  assert.equal(await page.locator('article').count(), 0)
   assert.equal(seen.size, 20)
   assert.deepEqual(errors, [])
   console.log('20 views, 90 navigation and layout checks, no external requests fulfilled')
