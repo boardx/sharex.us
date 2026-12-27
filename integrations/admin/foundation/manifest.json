@@ -1,0 +1,4 @@
+{
+ "name":"admin-foundation","version":"1.0.0","stage":"A1-local","module_order":["overview","customers","gtm","finance","agents","support","resources","decisions","audit"],
+ "project_base":"/admin","summary_contract":"admin/status/decision-summary/v1","summary_schema":"summary.schema.json","entry":"sdk.mjs","worker":"worker.mjs","production_writes":false,"live_collection":false,"executor":"none","admin_links":{}
+}
