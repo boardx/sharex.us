@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { modules, authorize } from '../foundation/sdk.mjs'
-import { labels, snapshot } from '../adapter.mjs'
+import { dashboard } from './dashboard.mjs'
+import { snapshot } from '../adapter.mjs'
 const issuer = 'https://boardx.cloudflareaccess.com'
 const keys = createRemoteJWKSet(new URL(issuer + '/cdn-cgi/access/certs'), { timeoutDuration: 3500 })
 const headers = {
@@ -12,20 +13,6 @@ const headers = {
   'X-Robots-Tag': 'noindex, nofollow',
 }
 const deny = () => new Response('Access denied', { status: 403, headers })
-function view(rows, at) {
-  const cards = modules
-    .map(
-      (k, i) =>
-        `<article><small>0${i + 1} · ${k}</small><h2>${labels[k]}</h2><strong>${rows[k].count ?? 'Unknown'}</strong><footer>${rows[k].source ?? 'No evidence'} <a href="/admin/api/${k}">JSON ↗</a></footer></article>`,
-    )
-    .join('')
-  return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ShareX · Operations</title>
- <style>*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#122930;font:16px system-ui}main{max-width:1120px;padding:30px 5%;margin:auto}nav,footer{display:flex;justify-content:space-between;align-items:center;gap:12px}nav{border-bottom:1px solid #cad6d7;padding-bottom:18px}a{color:#006b61;font-weight:600}h1{font-size:clamp(29px,5vw,44px);letter-spacing:-.04em;margin:32px 0 6px}p{line-height:1.55;color:#445860;margin:8px 0 24px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:14px}article{padding:22px;background:white;border:1px solid #d7e2e3;border-radius:16px}small,footer{font-size:13px;color:#516571}small{text-transform:uppercase;letter-spacing:.09em;color:#08685f}strong{font-size:29px}h2{font-size:16px;margin:15px 0 6px}footer{margin-top:18px}b{font-size:20px}</style>
- <main><nav><b>ShareX</b><span>Owner · Read only</span></nav><h1>Operations</h1><p>Historical snapshot · ${at} UTC<br>Live collection is off. Unknown values have no verified evidence.</p><section>${cards}</section><p>Requests may include repeat visits. D1 records do not establish cash received. Merchant sales are excluded. Decisions and budget changes are disabled.</p></main></html>`,
-    { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } },
-  )
-}
 export async function handle(request, env, key = keys) {
   try {
     const u = new URL(request.url),
@@ -70,7 +57,17 @@ export async function handle(request, env, key = keys) {
     const rows = snapshot(input)
     if (Date.parse(input.observed) > Date.now()) return deny()
     const at = new Date(input.observed).toISOString().slice(0, 16).replace('T', ' ')
-    if (index) return view(rows, at)
+    if (index) {
+      const nonce = crypto.randomUUID().replaceAll('-', '')
+      return new Response(dashboard(input, at, nonce), {
+        headers: {
+          ...headers,
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Security-Policy':
+            headers['Content-Security-Policy'] + "; script-src 'nonce-" + nonce + "'; connect-src 'none'",
+        },
+      })
+    }
     const { project_id, count, state } = rows[area]
     const fresh = Date.now() - Date.parse(input.observed) <= 300000
     return Response.json(

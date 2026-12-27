@@ -46,7 +46,7 @@ const read = (token = valid, path = 'https://sharex.us/admin', init = {}, settin
 test('signed local fixture opens page and all nine areas without assets or ctx', async () => {
   const page = await read()
   assert.equal(page.status, 200)
-  assert.equal((await page.text()).match(/<article>/g).length, 9)
+  assert.equal((await page.text()).match(/<article id=/g).length, 9)
   for (const k of modules) {
     const r = await read(valid, 'https://sharex.us/admin/api/' + k)
     assert.equal(r.status, 200)
