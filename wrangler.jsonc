@@ -1,61 +1,75 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "sharex-studio",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-25",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "workers_dev": true,
-  "routes": [
-    {
-      "pattern": "sharex.us/*",
-      "zone_name": "sharex.us"
-    },
-    {
-      "pattern": "www.sharex.us/*",
-      "zone_name": "sharex.us"
-    }
-  ],
-  "preview_urls": false,
-  "upload_source_maps": true,
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1,
-    "redact_query_string": true,
-    "logs": {
-      "enabled": true,
-      "head_sampling_rate": 1
-    },
-    "traces": {
-      "enabled": true,
-      "head_sampling_rate": 0.1
-    }
-  },
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "run_worker_first": true
-  },
-  "ai": {
-    "binding": "AI"
-  },
-  "secrets": {
-    "required": [
-      "VAULT_KEY"
-    ]
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "sharex-studio-db",
-      "database_id": "90e1aeaf-c006-4c52-b0e0-f44a48240a6b",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "triggers": {
-    "crons": [
-      "* * * * *"
-    ]
-  }
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "sharex-studio",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-25",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"workers_dev": true,
+	"routes": [
+		{
+			"pattern": "sharex.us/*",
+			"zone_name": "sharex.us"
+		},
+		{
+			"pattern": "www.sharex.us/*",
+			"zone_name": "sharex.us"
+		}
+	],
+	"preview_urls": false,
+	"upload_source_maps": true,
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"redact_query_string": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 0.1
+		}
+	},
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"run_worker_first": true
+	},
+	"ai": {
+		"binding": "AI"
+	},
+	"secrets": {
+		"required": [
+			"VAULT_KEY"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "sharex-studio-db",
+			"database_id": "90e1aeaf-c006-4c52-b0e0-f44a48240a6b",
+			"migrations_dir": "migrations"
+		},
+		{
+			"binding": "OPS",
+			"database_name": "sharex-operator-db",
+			"database_id": "1c406c18-7261-42af-bdef-f28d66a91e62"
+		}
+	],
+	"triggers": {
+		"crons": [
+			"* * * * *"
+		]
+	},
+	"send_email": [
+		{
+			"name": "MAIL",
+			"allowed_sender_addresses": [
+				"hello@sharex.us",
+				"support@sharex.us"
+			]
+		}
+	]
 }

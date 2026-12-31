@@ -71,6 +71,11 @@ function settle(rows) {
     unique.set(r.seq, r)
   }
   const amounts = [...unique.values()]
+  // One synthetic order per fixture. This limit does not apply to live payments.
+  const total = type => amounts.filter(r=>r.type===type).reduce((sum,r)=>sum+BigInt(r.cents),0n)
+  const refunded = total('refund')
+  ensure(refunded <= 5000n)
+  if(amounts.some(r=>r.type==='cash')) ensure(refunded <= total('cash'))
   if (!['cash', 'refund', 'fee', 'cost'].every((k) => amounts.some((r) => r.type === k))) return null
   return amounts.reduce((sum, r) => sum + (r.type === 'cash' ? 1 : -1) * r.cents, 0)
 }
@@ -141,4 +146,15 @@ test('B10/B11 local quality rejection, zero paid fallback, reserved fulfillment'
   assert.equal(route(pool, true, { ...request, sequence: 2 }), 'rules')
   assert.equal(route(pool, true, { ...request, sequence: 3, priority: 'fulfillment', amount: 20 }), 'fixture')
   assert.equal(net.mock.callCount(), 0)
+})
+test('B07 synthetic cumulative refunds: replay, split, cap and captured balance',()=>{
+ const row=(type,cents,seq)=>({basis:'fixture',scope:'platform',type,cents,seq})
+ const base=[row('cash',19900,1),row('fee',0,2),row('cost',0,3)]
+ const a=row('refund',3100,4),b=row('refund',1900,5)
+ assert.equal(settle([...base,a,b,a]),14900)
+ assert.throws(()=>settle([...base,a,b,row('refund',1,6)]))
+ assert.throws(()=>settle([...base,row('refund',5001,4)]))
+ assert.throws(()=>settle([...base.slice(1),row('cash',3900,1),a,b]))
+ assert.throws(()=>settle([...base,a,{...a,cents:100}]))
+ assert.equal(settle([...base,a,{...b,scope:'merchant'}]),16800)
 })

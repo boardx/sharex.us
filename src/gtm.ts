@@ -51,8 +51,9 @@ export async function attribution(db: D1Database, req: Request, url: URL) {
     .first<{ destination: string; channel: string; campaign: string }>()
   if (!row) return error()
   const target = new URL(landing(row.destination))
-  target.searchParams.set('utm_source', row.channel)
-  target.searchParams.set('utm_medium', 'social')
+  const site = id === '6f98c362-2bfc-4da8-848e-b1e5ca1aa103' && row.channel === 'other'
+  target.searchParams.set('utm_source', site ? 'sharex' : row.channel)
+  target.searchParams.set('utm_medium', site ? 'owned' : 'social')
   target.searchParams.set('utm_campaign', row.campaign || 'sharex')
   if (!target.searchParams.has('utm_content')) target.searchParams.set('utm_content', id)
   target.searchParams.set('sx_post', id)
@@ -104,7 +105,7 @@ export async function recordEvent(db: D1Database, ws: string, data: Data, now: n
   )
   return { ok: true, duplicate: true }
 }
-export async function agentAccess(request: Request, db: D1Database, route: string, data: Data) {
+export async function delegatedKey(request: Request, db: D1Database) {
   const authorization = request.headers.get('Authorization') ?? ''
   if (!/^Bearer sxa_/i.test(authorization)) return null
   const token = authorization.slice(7)
@@ -114,6 +115,11 @@ export async function agentAccess(request: Request, db: D1Database, route: strin
     .bind(await digest(token))
     .first<{ workspace: string; scope: AgentScope }>()
   ensure(key, 'Agent 密钥无效或已撤销', 401)
+  return key
+}
+export async function agentAccess(request: Request, db: D1Database, route: string, data: Data) {
+  const key = await delegatedKey(request, db)
+  if (!key) return null
   const allowed =
     (key.scope === 'draft' &&
       request.method === 'POST' &&

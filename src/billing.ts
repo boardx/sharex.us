@@ -1,5 +1,7 @@
 import Stripe from 'stripe'
+import { monthlyCatalog } from './stripe-catalog'
 import { ensure, HttpError } from './gtm'
+import { selfServePlans, type SelfServePlan } from './shared'
 import {
   amounts,
   annualAmounts,
@@ -10,18 +12,36 @@ import {
   type Plan,
 } from './membership'
 
-export type StripeEnv = { DB: D1Database; STRIPE_CONFIG?: string }
+export type StripeEnv = {
+  DB: D1Database
+  STRIPE_CONFIG?: string
+  STRIPE_API_KEY?: string
+  STRIPE_WEBHOOK_SECRET?: string
+}
+type PriceIds = Record<SelfServePlan, string> & { Agent?: string }
 export type Config = {
   key: string
   secret: string
-  prices: Record<Plan, string>
-  annualPrices?: Record<Plan, string>
+  prices: PriceIds
+  annualPrices?: PriceIds
   portal: string
   mode: 'live' | 'test'
 }
 export function configured(env: StripeEnv): Config | null {
   try {
-    const c = JSON.parse(env.STRIPE_CONFIG || 'null') as Config
+    const c: Config =
+      env.STRIPE_API_KEY || env.STRIPE_WEBHOOK_SECRET
+        ? {
+            ...monthlyCatalog,
+            key: env.STRIPE_API_KEY?.trim() ?? '',
+            secret: env.STRIPE_WEBHOOK_SECRET?.trim() ?? '',
+          }
+        : JSON.parse(env.STRIPE_CONFIG || 'null')
+    if (
+      (env.STRIPE_API_KEY || env.STRIPE_WEBHOOK_SECRET) &&
+      (!/^rk_live_[A-Za-z0-9]{20,}$/.test(c.key) || !/^whsec_[A-Za-z0-9]{18,}$/.test(c.secret))
+    )
+      return null
     if (
       !c ||
       !['test', 'live'].includes(c.mode) ||
@@ -30,19 +50,20 @@ export function configured(env: StripeEnv): Config | null {
       !/^bpc_/.test(c.portal)
     )
       return null
-    if (
-      !Object.keys(amounts).every((p) => /^price_[a-zA-Z0-9]+$/.test(c.prices[p as Plan])) ||
-      new Set(Object.values(c.prices)).size !== 3
-    )
-      return null
-    if (c.annualPrices !== undefined) {
-      if (
-        !c.annualPrices ||
-        typeof c.annualPrices !== 'object' ||
-        !Object.keys(annualAmounts).every((p) => /^price_[a-zA-Z0-9]+$/.test(c.annualPrices![p as Plan])) ||
-        new Set([...Object.values(c.prices), ...Object.values(c.annualPrices)]).size !== 6
-      )
-        return null
+    const ids = new Set<string>()
+    const catalogs = c.annualPrices === undefined ? [c.prices] : [c.prices, c.annualPrices]
+    for (const catalog of catalogs) {
+      if (!catalog || !selfServePlans.every((plan) => Object.hasOwn(catalog, plan))) return null
+      for (const [plan, id] of Object.entries(catalog)) {
+        if (
+          !Object.hasOwn(amounts, plan) ||
+          typeof id !== 'string' ||
+          !/^price_[a-zA-Z0-9]+$/.test(id) ||
+          ids.has(id)
+        )
+          return null
+        ids.add(id)
+      }
     }
     return c
   } catch {
@@ -84,13 +105,34 @@ export async function checkout(
   )
   const db = env.DB
   const ws = m.workspace
+  // An elapsed local timer is not evidence that an old checkout was abandoned.
+  if (m.checkout_id && m.checkout_until <= now) {
+    let prior: Stripe.Checkout.Session
+    try {
+      prior = await stripe.checkout.sessions.retrieve(m.checkout_id)
+    } catch {
+      throw new HttpError('无法核实上一次结账，请稍后再试。', 502)
+    }
+    ensure(
+      prior.customer === m.customer &&
+        prior.client_reference_id === m.checkout_key &&
+        prior.status === 'expired',
+      '上次结账尚未结束或付款仍在核对中，请勿重复支付。',
+      409,
+    )
+  }
   const pending = m.checkout_key && m.checkout_until > now
   if (pending) {
+    ensure(
+      (m.checkout_key!.startsWith('year_') ? 'year' : 'month') === interval,
+      '请先关闭不同周期的待付订单',
+      409,
+    )
     ensure(plan === m.checkout_plan, '已有待完成的结账，请先完成或关闭上次结账。', 409)
     if (m.checkout_url) return { url: safeUrl(m.checkout_url, 'checkout.stripe.com') }
     ensure(!m.checkout_id, '正在等待 Stripe 付款结果，请勿重复付款。', 409)
   }
-  const key = pending ? m.checkout_key! : crypto.randomUUID()
+  const key = pending ? m.checkout_key! : (interval === 'year' ? 'year_' : '') + crypto.randomUUID()
   const until = pending ? m.checkout_until : now + 36 * 60000
   if (!pending) {
     const result = await db
@@ -119,6 +161,7 @@ export async function checkout(
       ensure(saved.meta.changes, '工作区已更改，请刷新', 409)
     }
     const attempt = key
+      .replace(/^year_/, '')
       .replace(/-/g, '')
       .slice(0, 8)
       .replace(/[0-9]/g, (n) => String.fromCharCode(103 + Number(n)))
@@ -150,6 +193,20 @@ export async function checkout(
     return { url: link }
   } catch (e) {
     if (e instanceof HttpError) throw e
+    // Only release a freshly rejected request. Retries could follow a lost response.
+    if (
+      !pending &&
+      e instanceof Stripe.errors.StripeError &&
+      [400, 401, 403].includes(e.statusCode ?? 0) &&
+      e.type !== 'StripeIdempotencyError'
+    ) {
+      await db
+        .prepare(
+          'UPDATE members SET checkout_key=NULL,checkout_plan=NULL,checkout_until=0 WHERE workspace=? AND checkout_key=? AND checkout_id IS NULL AND checkout_url IS NULL',
+        )
+        .bind(ws, key)
+        .run()
+    }
     // A lost response may correspond to a valid session. Keep the same idempotency key for retries.
     throw new HttpError('未能打开 Stripe 结账，请稍后重新尝试。', 502)
   }
@@ -206,7 +263,9 @@ const events = [
   'invoice.payment_action_required',
 ]
 export async function webhook(request: Request, env: StripeEnv, now: number) {
-  const { config, stripe } = setup(env)
+  const config = configured(env)
+  const secret = config?.secret || env.STRIPE_WEBHOOK_SECRET?.trim()
+  ensure(secret, '签名验证尚未配置', 503)
   const signature = request.headers.get('stripe-signature')
   ensure(signature, '缺少 Stripe 签名')
   ensure(Number(request.headers.get('content-length') || 0) < 1024 * 1024, '请求过大', 413)
@@ -214,17 +273,17 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
   ensure(raw.length < 1024 * 1024, '请求过大', 413)
   let event: Stripe.Event
   try {
-    event = await stripe.webhooks.constructEventAsync(
+    event = await Stripe.webhooks.constructEventAsync(
       raw,
       signature,
-      config.secret,
+      secret,
       300,
       Stripe.createSubtleCryptoProvider(),
     )
   } catch {
     throw new HttpError('Stripe 签名无效')
   }
-  ensure(event.livemode === (config.mode === 'live'), 'Stripe 环境不匹配')
+  ensure(event.livemode === ((config?.mode ?? 'live') === 'live'), 'Stripe 环境不匹配')
   const db = env.DB
   const ok = { received: true }
   if (!events.includes(event.type)) return ok
@@ -234,6 +293,8 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
   if (await db.prepare('SELECT 1 FROM billing_events WHERE event_id=?').bind(event.id).first()) return ok
   const m = await db.prepare('SELECT * FROM members WHERE customer=?').bind(customer).first<Member>()
   if (!m) return ok
+  const { stripe } = setup(env)
+  ensure(config, '支付服务暂未配置', 503)
   let sub: string | null = null
   const isCheckout = event.type.startsWith('checkout.')
   if (isCheckout) {
@@ -255,7 +316,9 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
     if (object.payment_status !== 'paid') {
       // Asynchronous payments must finish or fail before another subscription is offered.
       await db
-        .prepare('UPDATE members SET checkout_until=?,checkout_url=NULL WHERE workspace=? AND checkout_id=?')
+        .prepare(
+          'UPDATE members SET checkout_until=?,checkout_url=NULL WHERE workspace=? AND checkout_id=? AND checkout_url IS NOT NULL',
+        )
         .bind(now + 14 * 86400000, m.workspace, m.checkout_id)
         .run()
       return ok
@@ -266,16 +329,66 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
     sub = idOf(parent?.subscription_details?.subscription ?? object.subscription)
   } else sub = idOf(object.id)
   if (!sub) return ok
-  if (m.subscription && m.subscription !== sub && m.status !== 'canceled') return ok
+  if (!(await reconcile(db, stripe, config, m, sub, customer, event.livemode))) return ok
+  await db
+    .prepare('INSERT OR IGNORE INTO billing_events(event_id,workspace,kind,created) VALUES(?,?,?,?)')
+    .bind(event.id, m.workspace, event.type, now)
+    .run()
+  return ok
+}
+
+// Neither a redirect nor a client-supplied session ID can grant access.
+export async function syncBilling(env: StripeEnv, m: Member | null) {
+  ensure(m, '内部工作区无需订阅', 409)
+  const ok = { ok: true }
+  if (!m.customer || (!m.checkout_id && (!m.subscription || m.status === 'canceled'))) return ok
+  const { stripe, config } = setup(env)
+  const live = config.mode === 'live'
+  try {
+    let sub = m.subscription
+    if (m.checkout_id) {
+      const s = await stripe.checkout.sessions.retrieve(m.checkout_id)
+      ensure(
+        m.checkout_key &&
+          s.id === m.checkout_id &&
+          idOf(s.customer) === m.customer &&
+          s.client_reference_id === m.checkout_key &&
+          s.mode === 'subscription' &&
+          s.livemode === live,
+        '无法核对当前工作区的结账，请联系支持。',
+        409,
+      )
+      if (s.status !== 'complete' || s.payment_status !== 'paid') return ok
+      sub = idOf(s.subscription)
+    }
+    if (sub) await reconcile(env.DB, stripe, config, m, sub, m.customer, live)
+    return ok
+  } catch (error) {
+    if (error instanceof HttpError) throw error
+    throw new HttpError('未能核对 Stripe 订阅，请稍后刷新。', 502)
+  }
+}
+
+async function reconcile(
+  db: D1Database,
+  stripe: Stripe,
+  config: Config,
+  m: Member,
+  sub: string,
+  customer: string,
+  live: boolean,
+) {
+  if (m.subscription && m.subscription !== sub && m.status !== 'canceled') return false
   // Pull current state, rather than trusting event arrival order or the browser return URL.
   const latest = await stripe.subscriptions.retrieve(sub, { expand: ['latest_invoice'] })
-  if (idOf(latest.customer) !== customer || latest.livemode !== event.livemode || latest.id !== sub) return ok
+  if (idOf(latest.customer) !== customer || latest.livemode !== live || latest.id !== sub) return false
   const existing = m.subscription === sub
-  if (!existing && (!m.checkout_key || latest.metadata.sharex_checkout !== m.checkout_key)) return ok
+  if (!existing && (!m.checkout_key || latest.metadata.sharex_checkout !== m.checkout_key)) return false
   const item = latest.items.data[0]
-  const monthlyPlan = (Object.keys(amounts) as Plan[]).find((p) => config.prices[p] === item?.price.id)
+  if (!item?.price?.id) return false
+  const monthlyPlan = (Object.keys(amounts) as Plan[]).find((p) => config.prices[p] === item.price.id)
   const annualPlan = config.annualPrices
-    ? (Object.keys(annualAmounts) as Plan[]).find((p) => config.annualPrices![p] === item?.price.id)
+    ? (Object.keys(annualAmounts) as Plan[]).find((p) => config.annualPrices![p] === item.price.id)
     : undefined
   const plan = monthlyPlan ?? annualPlan
   const expectedInterval = annualPlan ? 'year' : 'month'
@@ -283,9 +396,8 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
   if (
     !plan ||
     (!existing && plan !== m.checkout_plan) ||
-    (!existing &&
-      latest.metadata.sharex_interval &&
-      latest.metadata.sharex_interval !== expectedInterval) ||
+    (!existing && (m.checkout_key!.startsWith('year_') ? 'year' : 'month') !== expectedInterval) ||
+    (!existing && latest.metadata.sharex_interval && latest.metadata.sharex_interval !== expectedInterval) ||
     latest.items.data.length !== 1 ||
     item.quantity !== 1 ||
     item.price.currency !== 'usd' ||
@@ -293,7 +405,7 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
     item.price.recurring?.interval !== expectedInterval ||
     item.price.recurring.interval_count !== 1
   )
-    return ok
+    return false
   const invoice = latest.latest_invoice
   const settled =
     invoice &&
@@ -304,18 +416,26 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
     idOf(invoice.customer) === customer
   const paid = latest.status === 'active' && settled
   const ended = ['canceled', 'unpaid', 'incomplete_expired', 'paused'].includes(latest.status)
-  if (!existing && !paid) return ok
+  if (!existing && !paid) return false
   // A failed renewal never extends the paid-through date.
   const until = ended ? 0 : paid ? item.current_period_end * 1000 : m.paid_until
   const status = ended ? 'canceled' : paid ? 'active' : 'past_due'
-  if (existing && m.status === 'canceled') return ok
+  if (existing && m.status === 'canceled') return false
+  const first = paid && typeof invoice === 'object' && invoice?.id && !m.subscription ? invoice : null
   const saved = await db
     .prepare(
-      `UPDATE members SET subscription=?,plan=?,status=?,paid_until=?,cancel_end=?,revision=revision+1,
+      `UPDATE members SET first_paid_invoice=coalesce(first_paid_invoice,?),first_paid_cents=coalesce(first_paid_cents,?),
+ first_paid_at=coalesce(first_paid_at,?), first_paid_live=coalesce(first_paid_live,?),first_paid_plan=coalesce(first_paid_plan,?),
+ subscription=?,plan=?,status=?,paid_until=?,cancel_end=?,revision=revision+1,
  checkout_key=NULL,checkout_id=NULL,checkout_url=NULL,checkout_plan=NULL,checkout_until=0
  WHERE workspace=? AND revision=? AND customer=? AND (subscription=? OR checkout_key=?)`,
     )
     .bind(
+      first?.id ?? null,
+      first?.amount_paid ?? null,
+      first ? Date.now() : null,
+      first ? Number(live) : null,
+      first ? plan : null,
       sub,
       plan,
       status,
@@ -329,9 +449,37 @@ export async function webhook(request: Request, env: StripeEnv, now: number) {
     )
     .run()
   ensure(saved.meta.changes, '订阅正在同步', 503)
-  await db
-    .prepare('INSERT OR IGNORE INTO billing_events(event_id,workspace,kind,created) VALUES(?,?,?,?)')
-    .bind(event.id, m.workspace, event.type, now)
-    .run()
-  return ok
+  return true
+}
+
+// Read-only verification. Scope this to an internal, manually provisioned owner.
+export async function checkBilling(env: StripeEnv) {
+  const config = configured(env)
+  if (!config) return { configured: false, signature: !!env.STRIPE_WEBHOOK_SECRET }
+  const { stripe } = setup(env)
+  try {
+    const catalog = await Promise.all(
+      selfServePlans.map(async (plan) => {
+        const price = await stripe.prices.retrieve(config.prices[plan])
+        return (
+          price.active &&
+          price.livemode === (config.mode === 'live') &&
+          price.currency === 'usd' &&
+          price.unit_amount === amounts[plan] &&
+          price.recurring?.interval === 'month' &&
+          price.recurring.interval_count === 1
+        )
+      }),
+    )
+    const p = await stripe.billingPortal.configurations.retrieve(config.portal)
+    const portal =
+      p.active &&
+      p.features.invoice_history.enabled &&
+      p.features.payment_method_update.enabled &&
+      p.features.subscription_cancel.enabled &&
+      p.features.subscription_cancel.mode === 'at_period_end'
+    return { configured: true, mode: config.mode, prices: catalog.every(Boolean), portal }
+  } catch {
+    throw new HttpError('Stripe 商品或账单门户不可读取，请核对账号和权限。', 502)
+  }
 }

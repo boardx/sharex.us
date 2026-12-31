@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Free UTM link builder and signup conversion calculator | ShareX</title>
+    <meta
+      name="description"
+      content="Create matching LinkedIn and Xiaohongshu campaign links, then compare signup rates. Free, no account required, all calculations run in your browser."
+    />
+    <link rel="canonical" href="https://sharex.us/launch-tracker" />
+    <link rel="stylesheet" href="/launch.css" />
+    <link rel="icon" href="/mark.svg" />
+    <script src="/tracker.js" defer></script>
+    <style>
+      output {
+        display: block;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      article {
+        margin: 12px 0;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      main a {
+        color: #5039c5;
+      }
+      .primary {
+        white-space: normal;
+      }
+      form button.primary {
+        width: 100%;
+      }
+      section {
+        margin-bottom: 30px;
+      }
+      #rates {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/en"><img src="/mark.svg" alt="" width="30" />ShareX</a
+      ><a href="/launch-playbook">Post templates ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="kicker">FREE CAMPAIGN TOOLS</div>
+        <h1>One launch. <em>Two trackable links.</em></h1>
+        <p>
+          Build UTM links and compare signups from LinkedIn and Xiaohongshu. Your inputs stay in this tab.
+        </p>
+      </section>
+      <section class="editor">
+        <form id="links">
+          <h2>1 · Tag your links</h2>
+          <label
+            >Public landing page<input
+              required
+              type="url"
+              id="page"
+              placeholder="https://example.com/launch"
+              maxlength="1200"
+          /></label>
+          <label
+            >Campaign name<input
+              required
+              id="label"
+              value="product-launch"
+              maxlength="80"
+              pattern="[a-zA-Z0-9_\-]+"
+          /></label>
+          <button class="primary" type="submit">Build links</button>
+          <p class="note">
+            Use a public HTTPS URL. Existing UTM tags are replaced. Never include email addresses, credentials
+            or private links.
+          </p>
+          <output id="error" role="alert"></output>
+          <article>
+            <b>LinkedIn</b><output id="linkedin"></output
+            ><button class="quiet" type="button" data-copy="linkedin" hidden>Copy LinkedIn link</button>
+          </article>
+          <article>
+            <b>Xiaohongshu</b><output id="xiaohongshu"></output
+            ><button class="quiet" type="button" data-copy="xiaohongshu" hidden>Copy Xiaohongshu link</button>
+          </article>
+        </form>
+        <div class="output">
+          <h2>2 · Compare signup rates</h2>
+          <p>
+            Use unique visitors and signups from the same period in your analytics. These links add tags only.
+            They do not install tracking.
+          </p>
+          <article>
+            <b>LinkedIn</b>
+            <div class="pair">
+              <label>Visitors<input id="v0" type="number" min="0" placeholder="200" /></label
+              ><label>Signups<input id="s0" type="number" min="0" placeholder="8" /></label>
+            </div>
+          </article>
+          <article>
+            <b>Xiaohongshu</b>
+            <div class="pair">
+              <label>Visitors<input id="v1" type="number" min="0" placeholder="100" /></label
+              ><label>Signups<input id="s1" type="number" min="0" placeholder="5" /></label>
+            </div>
+          </article>
+          <output id="rates" aria-live="polite"></output>
+          <p>
+            Example: 8 of 200 visitors signed up (4%). Another 5 of 100 signed up (5%). That’s a one
+            percentage point difference. A small sample cannot establish which channel performs better.
+          </p>
+        </div>
+      </section>
+      <h2>Where do I put these links?</h2>
+      <p>
+        Use each link only where the platform permits it. Filter your analytics by utm_campaign, then group
+        visitors by utm_source. Leave the campaign name the same when comparing channels. For ShareX’s
+        automatic post tracking, enter your original untagged destination in the workspace.
+      </p>
+      <a href="/en#brief" class="primary">Draft your launch in English and Chinese →</a>
+    </main>
+    <footer>
+      <a href="/en">ShareX</a><a href="/agent-api">Agent API</a><a href="/policies-en#privacy">Privacy</a>
+    </footer>
+  </body>
+</html>

@@ -1262,3 +1262,5 @@ textarea {
     background: #f7f6ff;
   }
 }
+
+.calendarSummary { margin: 0 0 12px; font-size: 13px; color: #475569; overflow-wrap: anywhere; }

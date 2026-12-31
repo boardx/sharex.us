@@ -1,0 +1,311 @@
+.sx-editor {
+  --ed-border: #e3e1ef;
+  --ed-violet: #563ed8;
+  --ed-ink: #24213c;
+  --ed-paper: #f7f7fc;
+  container: editor / inline-size;
+  min-width: 0;
+  color: var(--ed-ink);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  padding: 10px 0 20px;
+}
+.sx-editor * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.sx-editor .ed-row,
+.sx-editor .ed-issues > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sx-editor .ed-top strong,
+.sx-editor h3 {
+  margin: 0 auto 0 0;
+}
+.sx-editor h3 {
+  font-size: 17px;
+  font-weight: 680;
+}
+.sx-editor .ed-top strong {
+  color: var(--ed-ink);
+  font-size: 14px;
+}
+.sx-editor .ed-jumps {
+  margin-top: 10px;
+}
+.sx-editor .ed-jumps:has(button:only-child) {
+  display: none;
+}
+.sx-editor .ed-jumps button {
+  border: 1px solid var(--ed-border);
+  color: var(--ed-ink);
+  background: white;
+  border-radius: 20px;
+}
+.sx-editor button {
+  border: 0;
+  border-radius: 8px;
+  color: var(--ed-violet);
+  background: #f1edff;
+  font: inherit;
+  font-weight: 590;
+  font-size: 13px;
+  padding: 7px 12px;
+  min-height: 36px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sx-editor button:not(:disabled):hover {
+  background: #e8e3fc;
+}
+.sx-editor button:disabled {
+  cursor: default;
+  opacity: 0.64;
+}
+.sx-editor button[data-editor='copy'],
+.sx-editor button[data-editor='mark']:enabled {
+  color: white;
+  background: var(--ed-violet);
+}
+.sx-editor button[data-editor='copy']:enabled:hover,
+.sx-editor button[data-editor='mark']:enabled:hover {
+  background: #4331ad;
+}
+.sx-editor :is(input, button, textarea, summary):focus-visible {
+  outline: 3px solid #917bff;
+  outline-offset: 2px;
+}
+.sx-editor article {
+  padding: 20px 0 0;
+  border: none;
+  background: white;
+}
+.sx-editor article + article {
+  margin-top: 22px;
+  border-top: 2px solid var(--ed-border);
+}
+.sx-editor details {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+.sx-editor summary {
+  font-size: 13px;
+  color: var(--ed-violet);
+  padding: 10px 0;
+  cursor: pointer;
+}
+.sx-editor .ed-options button {
+  display: block;
+  text-align: left;
+  margin: 5px 0;
+  font-weight: 500;
+}
+.sx-editor .ed-batch {
+  background: var(--ed-paper);
+  border-radius: 10px;
+  margin-top: 15px;
+  padding: 0 14px;
+}
+.sx-editor .ed-batch[open] {
+  padding-bottom: 14px;
+}
+.sx-editor .ed-batch .ed-row {
+  margin: 10px 0;
+}
+.sx-editor .ed-badge {
+  color: var(--ed-violet);
+  background: #f2efff;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 4px 10px;
+}
+.sx-editor .ed-badge[data-state='ok'] {
+  background: #ddf6ee;
+  color: #086d52;
+}
+.sx-editor .ed-badge[data-state='warn'] {
+  background: #fff2dc;
+  color: #854511;
+}
+.sx-editor label {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.sx-editor input:not([type='checkbox']),
+.sx-editor textarea {
+  display: block;
+  padding: 11px 12px;
+  width: 100%;
+  border: 1px solid #cbc8dd;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--ed-ink);
+  background: white;
+}
+.sx-editor input:not([type='checkbox']) {
+  font-weight: 600;
+}
+.sx-editor textarea {
+  line-height: 1.56;
+  resize: vertical;
+}
+.sx-editor .ed-stats {
+  margin-top: 5px;
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sx-editor .ed-actions {
+  margin-top: 12px;
+}
+.sx-editor p {
+  line-height: 1.55;
+  font-size: 13px;
+  color: #5d5a71;
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.sx-editor p:empty,
+.sx-editor .ed-issues:empty {
+  display: none;
+}
+.sx-editor .ed-tip {
+  color: #4332ac;
+}
+.sx-editor .ed-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sx-editor .ed-compare > div {
+  padding: 12px 14px;
+  background: var(--ed-paper);
+  border-radius: 9px;
+  margin-top: 12px;
+}
+.sx-editor .ed-compare > div + div {
+  background: #f2efff;
+}
+.sx-editor .ed-compare {
+  padding-bottom: 12px;
+}
+.sx-editor .ed-issues {
+  display: grid;
+  padding: 12px;
+  margin: 5px 0 10px;
+  gap: 8px;
+  background: #fff7e9;
+  color: #7a421a;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.sx-editor .ed-issues span {
+  flex: 1 1 160px;
+}
+.sx-editor .ed-issues button {
+  background: white;
+  color: #80400a;
+  border: 1px solid #edcda3;
+}
+.sx-editor .ed-review {
+  background: var(--ed-paper);
+  padding: 14px;
+  border-radius: 12px;
+}
+.sx-editor .ed-review p {
+  margin: 10px 0 0;
+}
+.sx-editor .ed-review button {
+  margin-top: 6px;
+}
+.sx-editor .ed-review label,
+.sx-editor .ed-batch .ed-row label {
+  display: flex !important;
+  gap: 8px;
+  line-height: 1.5;
+  color: var(--ed-ink);
+  align-items: flex-start;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  margin: 0 0 8px;
+}
+.sx-editor input[type='checkbox'] {
+  accent-color: #6249ed;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+}
+.sx-editor .ed-limit {
+  margin-top: 16px;
+}
+.sx-editor [hidden] {
+  display: none !important;
+}
+@container editor (min-width: 870px) {
+  .sx-editor .ed-grid:has(article + article) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+    align-items: start;
+  }
+  .sx-editor .ed-grid:has(article + article) article {
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--ed-border);
+    border-radius: 14px;
+  }
+}
+@container editor (max-width: 490px) {
+  .sx-editor .ed-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .sx-editor .ed-top strong {
+    width: 100%;
+  }
+  .sx-editor button {
+    min-height: 40px;
+  }
+  .sx-editor input:not([type='checkbox']),
+  .sx-editor textarea {
+    font-size: 16px;
+  }
+}
+.sx-editor .ed-bridge {
+  background: #f4f2ff;
+  border-radius: 12px;
+  padding: 12px 15px;
+  margin: 12px 0;
+  color: #4933b0;
+  font-weight: 600;
+}
+.sx-editor .ed-bridge :is(ol, p) {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #453f62;
+  font-weight: 400;
+  margin: 12px 0;
+}
+.sx-editor .ed-bridge ol {
+  padding-left: 18px;
+}
+.sx-editor .ed-bridge li + li {
+  margin-top: 6px;
+}
+.sx-editor .ed-bridge [data-editor='one'] {
+  color: white;
+  background: #5138ca;
+  border-color: #5138ca;
+}

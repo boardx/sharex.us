@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
   Bot,
-  Building2,
   ChartNoAxesCombined,
   Check,
   ChevronRight,
@@ -14,28 +13,44 @@ import {
   Link2,
   Send,
   Sparkles,
-  UserRound,
   X,
 } from 'lucide-react'
-import { day, landing, type State, type Profile } from '../src/shared'
+import { amounts, day, landing, type State, type Profile } from '../src/shared'
 import { personas, type Persona } from '../src/playbooks'
 import { api, Modal } from './ui'
 import './welcome.css'
 
 type WelcomeProps = {
   close: () => void
-  registered: (key: string, profile: Profile) => Promise<void>
-  initialPlan: string
+  registered: (workspaceId: string, connectAgent: boolean) => Promise<void>
+  initialPlan: 'Solo' | 'Team'
   initialPersona?: string
 }
-type Signup = { token: string; profile: Profile }
-const plans = [
-  { id: 'Solo', label: '个人创作 · $39', Icon: UserRound },
-  { id: 'Team', label: '团队运营 · $199', Icon: Building2 },
-  { id: 'Agent', label: '接入 API · $499', Icon: Bot },
+type Signup = { token: string; profile: Profile; workspaceId: string }
+const startingPoints = [
+  { id: 'web', title: '在网页起草', label: '编辑与排期', Icon: FilePenLine },
+  { id: 'agent', title: '连接 Agent', label: '通过 MCP 或 API', Icon: Bot },
 ] as const
 
+function readPreview() {
+  if (new URLSearchParams(location.search).get('sx_post') !== '6f98c362-2bfc-4da8-848e-b1e5ca1aa103') return
+  try {
+    const d = JSON.parse(sessionStorage.getItem('sx-launch') || 'null')
+    if (
+      d?.expires > Date.now() &&
+      ['prompt', 'audience', 'goal', 'xiaohongshu', 'linkedin'].every(
+        (k) => typeof d[k] === 'string' && d[k].trim(),
+      )
+    )
+      return d as Record<string, string>
+    sessionStorage.removeItem('sx-launch')
+  } catch {
+    /* storage disabled */
+  }
+}
+
 export function Welcome({ close, registered, initialPlan, initialPersona }: WelcomeProps) {
+  const [preview, setPreview] = useState(readPreview)
   const [signup, setSignup] = useState<Signup>()
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -43,7 +58,7 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
   const [activePersona, setActivePersona] = useState(initialPersona ?? '')
   const [error, setError] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
-  const selected = plans.find((p) => p.id === initialPlan)?.id ?? 'Solo'
+  const [start, setStart] = useState<'web' | 'agent'>('web')
 
   useEffect(() => {
     if (!signup) return
@@ -58,6 +73,7 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
   function applyPersona(p: Persona) {
     const form = formRef.current
     if (!form) return
+    setPreview(undefined)
     setActivePersona(p.id)
     setError('')
     const setVal = (name: string, value: string) => {
@@ -70,10 +86,6 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
     setVal('goal', p.goal)
     setVal('destination', p.destination)
     setVal('brand', p.brand)
-    const radios = form.querySelectorAll<HTMLInputElement>('input[name="plan"]')
-    radios.forEach((r) => {
-      r.checked = r.value === p.plan
-    })
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -95,17 +107,25 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
       const destination = landing(text('destination'))
       const result = await api<Signup>('/api/signup', {
         name,
-        plan: text('plan'),
+        plan: initialPlan,
         prompt,
         audience,
         goal,
         destination,
         ...(brand ? { brand } : {}),
         ...(activePersona ? { segment: activePersona } : {}),
+        ...(preview && data.has('importPreview')
+          ? { preview: { xiaohongshu: preview.xiaohongshu, linkedin: preview.linkedin } }
+          : {}),
         sourcePost: new URLSearchParams(location.search).get('sx_post'),
         consent: true,
       })
       if (!result.token || !result.profile) throw new Error('未收到完整登录信息，请先核对工作区状态。')
+      try {
+        sessionStorage.removeItem('sx-launch')
+      } catch {
+        /* storage disabled */
+      }
       setSignup(result)
     } catch (e) {
       setError(
@@ -135,7 +155,7 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
     const text = [
       'ShareX GTM 工作区登录密钥备份（仅限本人密码库保管）',
       '工作区：' + signup.profile.name,
-      '方案：' + signup.profile.plan + '（7 天免费试用）',
+      '套餐偏好：' + signup.profile.plan + '（7 天免费试用，未订阅）',
       '登录地址：https://sharex.us',
       '工作区密钥：' + signup.token,
       '安全提示：请勿将此文件提交到代码库、聊天窗口或转交第三方 Agent。',
@@ -154,9 +174,9 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
     setBusy(true)
     setError('')
     try {
-      await registered(signup.token, signup.profile)
+      await registered(signup.workspaceId, start === 'agent')
     } catch {
-      setError('工作区已创建，暂时无法进入。请保管好密钥，检查网络后重试。')
+      setError('会话已改变或网络不可用。请先保存密钥，再重试或返回登录。')
     } finally {
       setBusy(false)
     }
@@ -201,8 +221,14 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
             </div>
           )}
           <button className="btn primary" disabled={busy} onClick={enter}>
-            {busy ? '正在进入…' : '我已保存，进入工作区'} <ArrowRight size={16} />
+            {busy ? '正在进入…' : start === 'agent' ? '我已保存，去连接 Agent' : '我已保存，进入工作区'}{' '}
+            <ArrowRight size={16} />
           </button>
+          {error && (
+            <button className="btn" onClick={close}>
+              我已备份，返回登录
+            </button>
+          )}
         </div>
       </Modal>
     )
@@ -222,13 +248,14 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
           <span>无需信用卡</span>
         </div>
         <div className="wc-presets" aria-label="行业画像快速填入">
-          <small>一键带入画像示例：</small>
+          <small>一键填入示例</small>
           <div className="wc-presetRow">
             {personas.map((p) => (
               <button
                 type="button"
                 key={p.id}
                 className={'wc-chip ' + (activePersona === p.id ? 'on' : '')}
+                aria-pressed={activePersona === p.id}
                 onClick={() => applyPersona(p)}
               >
                 {p.name}
@@ -238,28 +265,52 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
         </div>
         <label>
           工作区名称
-          <input name="name" maxLength={50} required placeholder="品牌、团队或项目名称" />
+          <input
+            name="name"
+            defaultValue={preview ? '我的发布工作区' : ''}
+            maxLength={50}
+            required
+            placeholder="品牌、团队或项目名称"
+          />
         </label>
+        {preview && (
+          <label className="wc-line">
+            <input type="checkbox" name="importPreview" defaultChecked />
+            将刚才的两篇文案保存到草稿箱，不自动发布
+          </label>
+        )}
         <fieldset>
-          <legend>主要用途</legend>
-          <div className="wc-plans">
-            {plans.map(({ id, label, Icon }) => (
+          <legend>你想怎样开始？</legend>
+          <div className="wc-start">
+            {startingPoints.map(({ id, title, label, Icon }) => (
               <label key={id}>
-                <input type="radio" name="plan" value={id} defaultChecked={selected === id} required />
+                <input
+                  type="radio"
+                  name="start"
+                  value={id}
+                  checked={start === id}
+                  disabled={busy}
+                  onChange={() => setStart(id)}
+                />
                 <span>
                   <Icon size={17} />
-                  {id}
+                  {title}
                 </span>
                 <small>{label}</small>
                 <Check className="wc-tick" size={14} />
               </label>
             ))}
           </div>
+          <p className="wc-pricing">
+            试用期间每天最多 5 次 AI 起草，可随时切换方式。{initialPlan} 每月 ${amounts[initialPlan] / 100}
+            ，含 MCP 和 API，确认订阅后才收费。
+          </p>
         </fieldset>
         <label>
           产品介绍
           <textarea
             name="prompt"
+            defaultValue={preview?.prompt}
             required
             maxLength={1800}
             rows={3}
@@ -269,11 +320,23 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
         <div className="wc-pair">
           <label>
             目标受众
-            <input name="audience" maxLength={240} required placeholder="例如，独立咨询顾问" />
+            <input
+              name="audience"
+              defaultValue={preview?.audience}
+              maxLength={240}
+              required
+              placeholder="例如，独立咨询顾问"
+            />
           </label>
           <label>
             推广目标
-            <input name="goal" maxLength={160} required placeholder="例如，预约产品演示" />
+            <input
+              name="goal"
+              defaultValue={preview?.goal}
+              maxLength={160}
+              required
+              placeholder="例如，预约产品演示"
+            />
           </label>
         </div>
         <label>
@@ -340,6 +403,7 @@ export function Starter({
   hide,
 }: StarterProps) {
   const active = state.posts.filter((p) => p.status !== 'cancelled')
+  const count = (status: string) => active.filter((p) => p.status === status).length
   const submitted = active.some((p) => p.status === 'sent' || p.status === 'done')
   const scheduled = active.some((p) => p.status === 'scheduled' || p.status === 'sending')
   const manual = active.some((p) => p.status === 'manual')
@@ -397,9 +461,7 @@ export function Starter({
           </button>
         )}
         <div className="wc-line wc-membership">
-          <span>
-            {profile.plan} · {expires ? '试用剩余 ' + expires + ' 天' : '试用已结束'}
-          </span>
+          <span>{expires ? '试用剩余 ' + expires + ' 天' : '试用已结束'}</span>
           <button className="textBtn" onClick={billing}>
             升级方案
           </button>
@@ -408,6 +470,26 @@ export function Starter({
           <X size={16} />
         </button>
       </div>
+      <p>
+        近 500 条帖子中，私密草稿 {active.filter((p) => p.status === 'draft').length} 篇，平台接收{' '}
+        {active.filter((p) => p.status === 'sent').length} 篇，人工确认{' '}
+        {active.filter((p) => p.status === 'done').length} 篇，追踪点击{' '}
+        {active.every((p) => Number.isSafeInteger(p.clicks))
+          ? active.reduce((n, p) => n + (p.clicks ?? 0), 0)
+          : '待核'}{' '}
+        次。试用期间每天最多请求 AI 5 次，受可用额度限制，到期不自动扣款。
+      </p>
+      {!links && <p>无需连接账号即可准备私密草稿，也可以在原平台手动发布。</p>}
+      {count('unknown') + count('failed') + count('manual') > 0 && (
+        <p role="status">
+          待核实 {count('unknown')} 篇，发送失败 {count('failed')} 篇，待手动发布 {count('manual')} 篇。
+          {count('unknown')
+            ? '请先到原平台核实结果，避免重复发布。'
+            : count('failed')
+              ? '请查看失败原因并核对渠道权限。'
+              : '请在原平台发布后再标记完成。'}
+        </p>
+      )}
       <div className="wc-steps">
         {steps.map(({ Icon, title, note, done, go }) => (
           <button className={done ? 'wc-complete' : ''} key={title} onClick={go}>
@@ -420,13 +502,11 @@ export function Starter({
           </button>
         ))}
       </div>
-      {profile.plan === 'Agent' && (
-        <button className="wc-line wc-api" onClick={keys}>
-          <Bot size={16} />
-          {state.keys?.length ? '管理 Agent API 密钥' : '为 Agent 创建专用 API 密钥'}
-          <ChevronRight size={14} />
-        </button>
-      )}
+      <button className="wc-line wc-api" onClick={keys}>
+        <Bot size={16} />
+        {state.keys?.length ? '管理 Agent 密钥' : '通过 MCP 或 API 连接 Agent'}
+        <ChevronRight size={14} />
+      </button>
     </section>
   )
 }

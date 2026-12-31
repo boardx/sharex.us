@@ -147,7 +147,10 @@ async function feishuSignature(secret: string) {
 // This is a two-step API. Save one news article with a previously uploaded
 // cover, then submit that exact draft for platform review. Never create another
 // draft automatically after the first one has been acknowledged.
-async function wechat(c: Credentials, text: string): Promise<PublishResult> {
+type GrantCheck = () => Promise<boolean>
+const stopped = () => failed('渠道授权或任务状态无法确认，未发送，请重新核对')
+
+async function wechat(c: Credentials, text: string, current?: GrantCheck): Promise<PublishResult> {
   const [headline, ...lines] = text.trim().split(/\r?\n/)
   const escaped = lines
     .join('\n')
@@ -159,6 +162,7 @@ async function wechat(c: Credentials, text: string): Promise<PublishResult> {
   if (content.length >= 20_000) return failed('公众号文章排版后过长，请减少换行和特殊字符')
   const articles = [{ article_type: 'news', title: headline.trim(), content, thumb_media_id: c.thumbMediaId }]
   const params = new URLSearchParams({ access_token: c.token })
+  if (current && !(await current())) return stopped()
   let draft: Reply
   try {
     draft = await request({
@@ -182,6 +186,8 @@ async function wechat(c: Credentials, text: string): Promise<PublishResult> {
     status: 'unknown',
     detail: '公众号已建草稿，提交结果不明，请在公众号后台核对后再操作',
   }
+  if (current && !(await current()))
+    return failed('公众号已建草稿，授权或任务状态无法确认，未提交发布。请先核对草稿箱')
   let submission: Reply
   try {
     submission = await request({
@@ -207,6 +213,7 @@ async function prepare(
   c: Credentials,
   text: string,
   jobId: string,
+  current?: GrantCheck,
 ): Promise<Delivery | PublishResult> {
   const bearer = { Authorization: `Bearer ${c.token}` }
   const dedup = { ...bearer, 'Idempotency-Key': jobId }
@@ -253,7 +260,7 @@ async function prepare(
     case 'wecom':
       return { url: c.webhook, body: { msgtype: 'text', text: { content: text } } }
     case 'wechat':
-      return wechat(c, text)
+      return wechat(c, text, current)
     case 'feishu':
       return {
         url: c.webhook,
@@ -327,6 +334,7 @@ export async function publish(
   credentials: Credentials,
   text: string,
   jobId: string,
+  current?: GrantCheck,
 ): Promise<PublishResult> {
   let delivery: Delivery | PublishResult
   try {
@@ -337,12 +345,13 @@ export async function publish(
     const issue = directContentError(id, text)
     if (issue) return failed(issue)
     if (!/^[a-zA-Z0-9.:_-]{1,255}$/.test(jobId)) return failed('任务编号无效')
-    delivery = await prepare(id, credentials, text, jobId)
+    delivery = await prepare(id, credentials, text, jobId, current)
     if ('status' in delivery) return delivery
   } catch {
     return failed('请检查渠道凭据和连接设置')
   }
   try {
+    if (current && !(await current())) return stopped()
     return receipt(id, await request(delivery))
   } catch {
     return unknown()

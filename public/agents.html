@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="description" content="用 ShareX GTM Agent API 生成多渠道文案、保存草稿、回传转化并读取销售效果。包含 Node.js 示例、渠道限制与 OpenAPI 规范。">
-  <title>接入 ShareX GTM Agent · 开发者文档</title>
+  <meta name="description" content="用 ShareX MCP 或 Agent API 起草内容、回传转化并查看效果。试用、Solo 和 Team 均可接入。含 Codex 配置、Node.js 示例和 OpenAPI 规范。">
+  <title>ShareX MCP 与 Agent API · 开发者文档</title>
   <link rel="icon" href="/mark.svg">
   <link rel="canonical" href="https://sharex.us/agents">
   <style>
@@ -54,6 +54,7 @@
     body:not(:has(:target)) aside a[href="#start"],
     body:has(#start:target) aside a[href="#start"],
     body:has(#auth:target) aside a[href="#auth"],
+    body:has(#mcp:target) aside a[href="#mcp"],
     body:has(#client:target) aside a[href="#client"],
     body:has(#generate:target) aside a[href="#generate"],
     body:has(#drafts:target) aside a[href="#drafts"],
@@ -106,6 +107,7 @@
     figcaption small { margin-left: auto; font: 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #c0c4da }
     pre { overflow-x: auto; padding: 18px 20px 21px; line-height: 1.8; tab-size: 2; font-size: 13px }
     pre:focus-visible { outline-offset: -3px; outline-color: #bcafff }
+    #mcp pre { white-space: pre-wrap; overflow-wrap: anywhere }
     .keyword { color: #c4b5ff }
     .literal { color: #9be3ca }
     .comment { color: #b4bbd3 }
@@ -195,6 +197,7 @@
         <h3>开始使用</h3>
         <a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></svg> 接入概览</a>
         <a href="#auth"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="m11 13 10-10m-4 4 3 3m-6 0 2 2"/></svg> 创建密钥</a>
+        <a href="#mcp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-4 9-2 2a5 5 0 0 1-7-7l4-4m7-3 2-2a5 5 0 0 1 7 7l-4 4"/></svg> 连接 MCP</a>
         <a href="#client"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> 请求示例</a>
         <h3>接口与流程</h3>
         <a href="#generate">生成文案 <span class="verb">POST</span></a>
@@ -209,11 +212,12 @@
     </aside>
     <main>
       <nav class="mobile" aria-label="快速跳转">
-        <a href="#auth">密钥</a><a href="#client">示例</a><a href="#generate">文案</a><a href="#drafts">草稿</a><a href="#review">追踪</a><a href="#events">转化</a><a href="#report">报告</a><a href="#channels">渠道</a><a href="#errors">错误</a>
+        <a href="#auth">密钥</a><a href="#mcp">MCP</a><a href="#client">示例</a><a href="#generate">文案</a><a href="#drafts">草稿</a><a href="#review">追踪</a><a href="#events">转化</a><a href="#report">报告</a><a href="#channels">渠道</a><a href="#errors">错误</a>
       </nav>
       <section id="start">
-        <h1>接入 ShareX GTM Agent</h1>
+        <h1>接入 ShareX MCP 与 Agent API</h1>
         <p class="intro">让 Agent 为同一场活动起草小红书和 LinkedIn 文案。编辑审核发布后，用每条帖子的专属链接追踪点击、报名和成交金额。</p>
+        <p><a href="/?start=1">7 天免卡试用</a>、Solo（$39/月）和 Team（$199/月）均可通过 <a href="#mcp">MCP</a> 或 <a href="#client">REST API</a> 接入。多客户集成可申请 <a href="/?support=1&amp;platform=1&amp;lang=zh">Platform 企业询价</a>。<a href="/agent-api" lang="en">English guide</a></p>
         <div class="flow">
           <a href="#generate"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M18.5 2.5a2 2 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></span>起草文案</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
           <a href="#review"><span class="icon review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z M8.5 11.5l2.5 2.5 5-5"/></svg></span>人工审核</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
@@ -237,8 +241,27 @@
         <p>密钥以 <code>sxa_</code> 开头，仅在创建时完整显示。保存到服务端的密钥管理器，再注入相应的环境变量。避免写入提示词、前端、日志和代码仓库。泄露后立即在原页面撤销。</p>
         <p class="notice"><strong>发布必须由人审核。</strong> Agent 无权批准排期、指定账号、编辑或发布已有帖子。请勿把工作区登录密钥交给 Agent。</p>
       </section>
+      <section id="mcp">
+        <h2>连接 MCP 服务器</h2>
+        <p>在支持 Streamable HTTP 和自定义请求头的客户端中，填写 <code>https://sharex.us/mcp</code>。使用 <code>Authorization: Bearer &lt;受限密钥&gt;</code> 验证身份。每条连接使用一把密钥，无需 OAuth 登录。</p>
+        <h3>用 Codex 提交第一份草稿</h3>
+        <p>将草稿密钥保存到运行 Codex 的环境变量 <code>SHAREX_DRAFT_KEY</code>，再运行下方命令。命令只包含变量名，请保留原样。</p>
+        <figure>
+          <figcaption>Codex CLI</figcaption>
+          <pre tabindex="0"><code>codex mcp add sharex --url https://sharex.us/mcp --bearer-token-env-var SHAREX_DRAFT_KEY</code></pre>
+        </figure>
+        <p>在同一环境启动新的 Codex 会话，先确认能看到 <code>generate_drafts</code> 和 <code>submit_drafts</code>。想试试保存时，可以说「把『本周新增预约改期功能』原样存成一份 LinkedIn 待审草稿」。核对工作区草稿箱即可，无需连接发布账号。</p>
+        <h3>按权限选择工具</h3>
+        <ul>
+          <li><code>draft</code> 的 <a href="#generate">generate_drafts</a> 根据必填的 <code>prompt</code> 和 <code>channels</code> 生成文案，不保存。语气默认为 <code>Clear</code>，语言默认为 <code>auto</code>。试用、Solo 和 Team 每天分别最多 5、20、40 次 ShareX AI 起草，网页、定时任务和接口共用，按 UTC 重置。</li>
+          <li><code>draft</code> 的 <a href="#drafts">submit_drafts</a> 直接保存已有文稿，不消耗 AI 起草次数。传入 <code>items</code>，每条含唯一小写 UUID <code>id</code>、<code>channel</code> 和 <code>content</code>。可加 <code>campaign</code>、<code>destination</code> 和 Unix 毫秒 <code>due</code>。MCP 省略时间时使用当前时间，成功后返回 <code>draftIds</code>，仍需人工审批。不要传 <code>approved</code>、<code>edit</code> 或 <code>connection</code>。</li>
+          <li><code>report</code> 的 <a href="#report">get_report</a> 可按 <code>campaign</code>、<code>channel</code> 或 <code>status</code> 获取报告。需要同时起草和查看报告时，用报表密钥新增一条独立连接。</li>
+          <li><code>event</code> 的 <a href="#events">record_conversion</a> 仅供已核实线索或成交的业务系统调用。不要让模型自行推断成交。</li>
+        </ul>
+        <p>从试用转为 Solo 或 Team 后，原密钥可以继续使用。若工作区使用权到期，受限密钥暂停读写。可以随时回工作区撤销密钥。</p>
+      </section>
       <section id="client">
-        <h2>准备请求客户端</h2>
+        <h2>准备 REST API 请求客户端</h2>
         <p>以下示例使用 Node.js 22 的内置功能。将各段代码按文件名保存到同一目录。所有请求发往 <code>https://sharex.us</code>，通过 <code>Authorization</code> 请求头提交 Bearer 密钥。</p>
         <figure>
           <figcaption><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg> client.mjs <small>JavaScript</small></figcaption>
@@ -446,6 +469,7 @@ console.table(campaign.map(p =&gt; ({
             <tbody>
               <tr><td>400</td><td>检查渠道是否重复、时间单位、链接格式和最终文案长度。</td></tr>
               <tr><td>401</td><td>检查密钥是否有效或已撤销，确认环境变量和 Bearer 请求头。</td></tr>
+              <tr><td>402</td><td>核对工作区试用或订阅是否有效。Solo 与 Team 均含 Agent API 和 MCP。</td></tr>
               <tr><td>403</td><td>核对权限，确认通过服务端调用，移除审核、编辑或发送账号字段。</td></tr>
               <tr><td>404</td><td>检查帖子和工作区。仅 <code>sent</code>、<code>manual</code>、<code>done</code>、<code>unknown</code> 状态可接收转化。</td></tr>
               <tr><td>409</td><td>草稿 UUID 冲突或事件编号已用于不同记录。核对原始请求，避免生成重复数据。</td></tr>

@@ -19,7 +19,7 @@
   font-weight: 550;
   min-width: 0;
 }
-.wc-form label > input:not([type='radio']),
+.wc-form label > input:not([type='radio']):not([type='checkbox']),
 .wc-form textarea {
   display: block;
   width: 100%;
@@ -47,42 +47,44 @@
   padding: 0;
 }
 .wc-pair,
-.wc-plans,
+.wc-start,
 .wc-steps {
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.wc-plans {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.wc-form .wc-pricing {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.6;
 }
-.wc-plans label {
+.wc-start label {
   border-radius: 10px;
   border: 1px solid #dddfe8;
   padding: 11px 12px 9px;
   cursor: pointer;
   position: relative;
 }
-.wc-plans input {
+.wc-start input {
   position: absolute;
   opacity: 0;
   inset: 0;
   margin: 0;
   cursor: pointer;
 }
-.wc-plans label:hover {
+.wc-start label:hover {
   border-color: #bcb1fa;
 }
-.wc-plans label:has(input:checked) {
+.wc-start label:has(input:checked) {
   color: #5546c7;
   border-color: #9689fb;
   background: #f7f6ff;
 }
-.wc-plans label:has(input:focus-visible) {
+.wc-start label:has(input:focus-visible) {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-.wc-plans span {
+.wc-start span {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -90,13 +92,13 @@
   font-weight: 600;
   margin-bottom: 2px;
 }
-.wc-plans .wc-tick {
+.wc-start .wc-tick {
   position: absolute;
   right: 9px;
   top: 12px;
   opacity: 0;
 }
-.wc-plans input:checked ~ .wc-tick {
+.wc-start input:checked ~ .wc-tick {
   opacity: 1;
 }
 .wc-form small {
@@ -357,20 +359,23 @@ dialog:has(.wc-key) .modalHead button {
     grid-template-columns: minmax(0, 1fr);
     gap: 13px;
   }
-  .wc-plans {
+  .wc-start {
     gap: 7px;
   }
-  .wc-plans label {
+  .wc-start label {
     padding: 9px 7px;
     text-align: center;
   }
-  .wc-plans span {
+  .wc-start span {
     gap: 5px;
     justify-content: center;
     font-size: 13px;
   }
-  .wc-plans .wc-tick {
-    display: none;
+  .wc-start .wc-tick {
+    top: auto;
+    bottom: 2px;
+    right: 2px;
+    width: 11px;
   }
   .wc-secret {
     flex-direction: column;

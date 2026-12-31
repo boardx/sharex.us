@@ -1,0 +1,325 @@
+.sx-rhythm {
+  --rh-line: #e5e4ef;
+  --rh-muted: #655f79;
+  --rh-accent: #553bd6;
+  container: rhythm / inline-size;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: #211f36;
+  padding-block: 14px;
+}
+.sx-rhythm * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.sx-rhythm :is(.rh-top, .rh-meta, .rh-controls, .rh-key, .rh-filters, .rh-export) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.sx-rhythm .rh-top {
+  justify-content: space-between;
+}
+.sx-rhythm .rh-progress {
+  font-size: 13px;
+  color: var(--rh-accent);
+}
+.sx-rhythm progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #eeecf8;
+  height: 6px;
+  margin: 9px 0 4px;
+}
+.sx-rhythm progress::-webkit-progress-bar {
+  background: #eeecf8;
+}
+.sx-rhythm progress::-webkit-progress-value {
+  background: #6249ed;
+  border-radius: 8px;
+}
+.sx-rhythm progress::-moz-progress-bar {
+  background: #6249ed;
+  border-radius: 8px;
+}
+.sx-rhythm .rh-screen details {
+  border: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.sx-rhythm .rh-screen summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rh-accent);
+  padding: 7px 0;
+}
+.sx-rhythm .rh-layout {
+  display: grid;
+  align-items: start;
+  gap: 18px;
+  margin-top: 10px;
+}
+.sx-rhythm .rh-month {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8f8fd;
+  border: 1px solid #eeedf8;
+}
+.sx-rhythm .rh-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+.sx-rhythm .rh-grid > span {
+  font-size: 11px;
+  color: var(--rh-muted);
+  padding-block: 6px;
+}
+.sx-rhythm :is(button, select, input[type='date']) {
+  appearance: auto;
+  border: 1px solid var(--rh-line);
+  background: white;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 550;
+  color: #332f4b;
+  font-size: 13px;
+  padding: 6px 10px;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sx-rhythm .rh-controls input[type='date'] {
+  display: inline-block;
+  max-width: 100%;
+  width: auto;
+  border: 1px solid #d5d3e4;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.sx-rhythm :is(button, select) {
+  cursor: pointer;
+}
+.sx-rhythm button:disabled {
+  opacity: 1;
+  cursor: default;
+  color: #938ea2;
+}
+.sx-rhythm :is(input, select, button, summary, .rh-agenda):focus-visible {
+  outline: 2px solid #6249ed;
+  outline-offset: 2px;
+}
+.sx-rhythm button:not(:disabled):hover {
+  border-color: #bbb0fe;
+  background: #f3f1ff;
+}
+.sx-rhythm button[aria-pressed='true'] {
+  background: #eeeafe;
+  color: #4930c1;
+  border-color: #c8c0ff;
+}
+.sx-rhythm .rh-month button {
+  position: relative;
+  padding: 3px;
+  background: none;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.sx-rhythm .rh-month .rh-top button {
+  width: 36px;
+  font-size: 23px;
+  line-height: 1;
+}
+.sx-rhythm .rh-month button[aria-current] {
+  border-color: var(--rh-accent);
+  color: var(--rh-accent);
+}
+.sx-rhythm .rh-month button[aria-pressed='true'] {
+  background: var(--rh-accent);
+  color: white;
+}
+.sx-rhythm .rh-grid button[data-state]::after,
+.sx-rhythm .rh-key span::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  background: #745eff;
+  border-radius: 100%;
+}
+.sx-rhythm .rh-grid button[data-state]::after {
+  position: absolute;
+  bottom: 2px;
+  left: calc(50% - 2.5px);
+}
+.sx-rhythm .rh-grid button[data-state='done']::after,
+.sx-rhythm .rh-key .done::before {
+  background: #087964;
+}
+.sx-rhythm .rh-grid button[data-state='attention']::after,
+.sx-rhythm .rh-key .attention::before {
+  background: #ce5a1b;
+}
+.sx-rhythm .rh-grid button[aria-pressed='true']::after {
+  background: white;
+}
+.sx-rhythm .rh-key {
+  justify-content: center;
+  font-size: 11px;
+  color: var(--rh-muted);
+  gap: 12px;
+  padding-top: 10px;
+}
+.sx-rhythm .rh-key span::before {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.sx-rhythm .rh-filters {
+  gap: 4px;
+}
+.sx-rhythm .rh-filters button {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.sx-rhythm .rh-controls:not(:empty) {
+  margin-top: 9px;
+}
+.sx-rhythm .rh-controls select {
+  flex: 1 0 auto;
+}
+.sx-rhythm button:is([data-rh='catchup'], [data-rh='level']) {
+  color: #8c3f17;
+  background: #fff6ec;
+  border-color: #f9e3ca;
+}
+.sx-rhythm .rh-count {
+  min-height: 40px;
+  color: var(--rh-muted);
+  font-size: 12px;
+}
+.sx-rhythm .rh-count button {
+  color: var(--rh-accent);
+  border: none;
+  font-size: 12px;
+  padding: 0 4px;
+}
+.sx-rhythm .rh-agenda {
+  max-height: clamp(330px, 48vh, 530px);
+  overflow-y: auto;
+  padding: 2px 6px 0 4px;
+  border-block: 1px solid var(--rh-line);
+  scrollbar-width: thin;
+}
+.sx-rhythm .rh-agenda article.rh-row {
+  background: white;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 0;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+.sx-rhythm .rh-agenda article + article.rh-row {
+  border-top: 1px solid var(--rh-line);
+}
+.sx-rhythm .rh-row input[type='checkbox'] {
+  margin: 2px 0 0;
+  width: 19px;
+  height: 19px;
+  cursor: pointer;
+  accent-color: #6249ed;
+}
+.sx-rhythm .rh-meta {
+  font-size: 12px;
+  color: var(--rh-muted);
+}
+.sx-rhythm .rh-meta time {
+  color: #3e3954;
+  font-weight: 650;
+}
+.sx-rhythm .rh-meta em {
+  color: #944216;
+  background: #fff4e8;
+  padding: 2px 5px;
+  font-weight: 600;
+  border-radius: 5px;
+  font-style: normal;
+}
+.sx-rhythm .rh-meta em.today {
+  color: #4930c1;
+  background: #eeeafe;
+}
+.sx-rhythm .rh-task {
+  font-weight: 550;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  margin: 5px 0 0;
+}
+.sx-rhythm .rh-row[data-done='true'] .rh-task {
+  text-decoration: line-through;
+  color: var(--rh-muted);
+}
+.sx-rhythm .rh-row summary {
+  font-size: 12px;
+  padding: 6px 0 1px;
+}
+.sx-rhythm .rh-export {
+  gap: 12px;
+  margin-top: 14px;
+}
+.sx-rhythm .rh-export button:not(:disabled) {
+  background: var(--rh-accent);
+  color: white;
+}
+.sx-rhythm .rh-screen .rh-hint,
+.sx-rhythm .rh-empty {
+  font-size: 12px;
+  color: var(--rh-muted);
+  margin: 10px 0;
+}
+.sx-rhythm .rh-export .rh-hint {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.sx-rhythm .rh-status:not(:empty) {
+  margin-top: 10px;
+  color: #3f3598;
+  padding: 10px 12px;
+  font-size: 13px;
+  background: #f5f3ff;
+  border-radius: 8px;
+}
+@container rhythm (min-width: 670px) {
+  .sx-rhythm .rh-layout {
+    grid-template-columns: minmax(266px, 32%) minmax(0, 1fr);
+    gap: 22px;
+  }
+}
+@container rhythm (max-width: 410px) {
+  .sx-rhythm .rh-month {
+    padding: 9px;
+  }
+  .sx-rhythm .rh-grid {
+    gap: 1px;
+  }
+  .sx-rhythm .rh-meta {
+    gap: 4px;
+  }
+  .sx-rhythm .rh-controls select {
+    max-width: 100%;
+  }
+}

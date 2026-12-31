@@ -1,20 +1,6 @@
 import { ensure, string, digest, tracking, HttpError } from './gtm'
-export {
-  amounts,
-  annualAmounts,
-  type Plan,
-  type BillingInterval,
-  type Profile,
-  type Billing,
-} from './shared'
-import {
-  day,
-  amounts,
-  type Plan,
-  type BillingInterval,
-  type Profile,
-  type Billing,
-} from './shared'
+export { amounts, annualAmounts, type Plan, type BillingInterval, type Profile, type Billing } from './shared'
+import { day, isSelfServePlan, type Plan, type BillingInterval, type Profile, type Billing } from './shared'
 
 export type Member = {
   workspace: string
@@ -34,8 +20,14 @@ export type Member = {
   checkout_url: string | null
 }
 export function choose(value: unknown) {
-  ensure(typeof value === 'string' && Object.hasOwn(amounts, value), '请选择有效套餐')
-  return value as Plan
+  ensure(isSelfServePlan(value), '请选择 Solo 或 Team 套餐。Platform 请联系团队询价。')
+  return value
+}
+export function readProfile(row: Member): Profile {
+  const profile = JSON.parse(row.profile) as Profile
+  // Normalize previously selected preferences without changing the actual paid plan.
+  if (!isSelfServePlan(profile.plan)) profile.plan = 'Solo'
+  return profile
 }
 export function chooseInterval(value: unknown): BillingInterval {
   if (value === undefined || value === 'month') return 'month'
@@ -53,10 +45,11 @@ export async function signup(
 ) {
   ensure(data.consent === true, '请阅读并同意使用条款和隐私说明')
   const brand = string(data.brand ?? '', 500, true)
-  const segment = typeof data.segment === 'string' && validSegments.has(data.segment) ? data.segment : undefined
+  const segment =
+    typeof data.segment === 'string' && validSegments.has(data.segment) ? data.segment : undefined
   const profile: Profile = {
     name: string(data.name, 50),
-    plan: choose(data.plan),
+    plan: data.plan === undefined ? 'Solo' : choose(data.plan),
     prompt: string(data.prompt, 1800),
     audience: string(data.audience, 240),
     goal: string(data.goal, 160),
@@ -66,6 +59,16 @@ export async function signup(
     trialEnd: now + 7 * day,
   }
   ensure(!/[\u0000-\u001f]/.test(profile.name), '工作区名称无效')
+  // Optional first-party preview import. Only these two drafts, never an approval or a connection.
+  const imported: { channel: string; content: string }[] = []
+  if (data.preview !== undefined) {
+    const input = data.preview
+    ensure(input && typeof input === 'object' && !Array.isArray(input), '请检查草稿')
+    for (const channel of ['xiaohongshu', 'linkedin']) {
+      const content = string((input as Data)[channel], channel === 'xiaohongshu' ? 920 : 2900)
+      imported.push({ channel, content })
+    }
+  }
   ensure(await limit(), '今天的注册次数已达到上限，请稍后再试', 429)
   const token =
     'sx_' +
@@ -83,14 +86,32 @@ export async function signup(
     db
       .prepare(
         `INSERT INTO members(workspace,profile,trial_end,joined,source_post) VALUES(?,?,?,?,
- (SELECT id FROM posts WHERE id=? AND destination='https://sharex.us/?trial=1' AND clicks>0 AND status IN ('sent','done','manual','unknown')))`,
+ (SELECT id FROM posts WHERE id=? AND destination IN ('https://sharex.us/?trial=1','https://sharex.us/?start=1','https://sharex.us/?team=1') AND clicks>0 AND status IN ('sent','done','manual','unknown')))`,
       )
       .bind(ws, JSON.stringify(profile), profile.trialEnd, now, source),
     db
       .prepare('INSERT INTO sessions(session_hash,workspace,token_hash,expires) VALUES(?,?,?,?)')
       .bind(await digest(session), ws, hash, now + 12 * 3600000),
+    ...imported.map(({ channel, content }) =>
+      db
+        .prepare(
+          "INSERT INTO posts(id,workspace,channel,content,due,status,next_try,updated,created,campaign,destination) VALUES(?,?,?,?,?,'draft',?,?,?,?,?)",
+        )
+        .bind(
+          crypto.randomUUID(),
+          ws,
+          channel,
+          content,
+          now,
+          now,
+          now,
+          now,
+          '新品发布',
+          profile.destination || '',
+        ),
+    ),
   ])
-  return { token, profile }
+  return { token, profile, workspaceId: ws }
 }
 export async function updateProfile(db: D1Database, ws: string, row: Member | null, data: Data) {
   const name = string(data.name, 50)
@@ -100,14 +121,15 @@ export async function updateProfile(db: D1Database, ws: string, row: Member | nu
   const goal = string(data.goal, 160)
   const destination = tracking({ destination: data.destination }).destination
   const brand = string(data.brand ?? '', 500, true)
-  const segment = typeof data.segment === 'string' && validSegments.has(data.segment) ? data.segment : undefined
+  const segment =
+    typeof data.segment === 'string' && validSegments.has(data.segment) ? data.segment : undefined
   if (!row) {
     const updated = await db.prepare('UPDATE workspaces SET name=? WHERE id=?').bind(name, ws).run()
     if (!updated.meta.changes) throw new HttpError('工作区不存在', 404)
     return { ok: true, profile: null }
   }
-  const previous = JSON.parse(row.profile || '{}') as Partial<Profile>
-  const plan = data.plan !== undefined ? choose(data.plan) : (previous.plan ?? 'Solo')
+  const previous = readProfile(row)
+  const plan = data.plan !== undefined ? choose(data.plan) : previous.plan
   const profile: Profile = {
     name,
     plan,

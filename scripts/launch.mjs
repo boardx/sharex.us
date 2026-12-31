@@ -16,7 +16,7 @@ async function call(path, data) {
 const state = await call('state')
 if (!state.workspace) throw Error('Workspace unavailable')
 console.log('Owner workspace verified. Posts', state.posts.length, 'Connections', state.connections.length)
-const proposal = {
+const pilot = {
   prompt:
     'ShareX 帮独立创业者和企业用一份简报准备中英文内容，审核后分渠道排期。每条帖子可带专属链接。打开效果追踪就能看点击，登记线索和成交。开发者可以用 API 回传转化。邀请读者带一个产品页和一个增长目标申请试点。',
   channels: ['xiaohongshu', 'linkedin'],
@@ -29,7 +29,27 @@ const proposal = {
   tone: '简洁克制',
   days: 7,
 }
+const proposal = {
+  ...pilot,
+  prompt:
+    'ShareX 帮独立创业者把一份产品简报变成中英文草稿。先在增长团队查看建议，审核后再分渠道排期。填写落地页后，每条帖子可带专属链接。效果追踪显示点击，线索和成交由本人登记或通过 API 回传。邀请读者带一个产品页和一个增长目标，开始 7 天免卡试用。',
+  audience: '有落地页、亲自运营内容的独立软件创始人',
+  goal: '开始免卡试用，完成第一条带专属链接的帖子',
+  campaign: 'ShareX 首帖激活',
+  destination: 'https://sharex.us/?start=1',
+  brand:
+    '首句先写读者能用产品完成的一件事，只保留一个行动。不要添加未提供的数字、占位符、链接、授权方式、费用条款或效果承诺。',
+}
 const original = state.routine
+function matches(preset) {
+  if (!original || original.interval_days !== preset.days) return false
+  const { days, ...fields } = preset
+  return (
+    Object.keys(original.brief).length === Object.keys(fields).length &&
+    Object.keys(fields).every((k) => JSON.stringify(fields[k]) === JSON.stringify(original.brief[k]))
+  )
+}
+const previousPilot = matches(pilot)
 function checksum(value) {
   return createHash('sha256')
     .update(value ?? '')
@@ -52,8 +72,39 @@ if (process.argv.includes('--pivot')) {
     await call('routine', { ...proposal, next: original.next_run })
   else console.log('Skipped. The saved plan does not match the original seed.')
 }
+if (process.argv.includes('--self-service')) {
+  if (previousPilot && original.next_run > Date.now() && state.billing?.status === 'internal') {
+    await call('routine', { ...proposal, next: original.next_run })
+  } else if (!matches(proposal)) throw Error('Plan changed. No write performed.')
+}
+const website = {
+  ...proposal,
+  campaign: 'ShareX 站内 · 新品发布文案',
+  channels: ['other'],
+  language: 'zh',
+  prompt:
+    '为 ShareX 自有网站免费文案工具写一段介绍。访客可以输入公开产品更新，预览小红书和 LinkedIn 草稿，复制或注册保存。工作区试用 7 天，无需信用卡。追踪链接记录点击，线索和成交由工作区自行登记或回传。',
+  audience: '每周自己推广产品的独立开发者',
+  goal: '在官网输入一条产品更新，试写并保存两版草稿',
+  brand:
+    '只写官网栏目草稿。用具体的功能与读者受益举例，不要虚构体验、销量、数字或已有客户。不要引导私信或到其他网站。',
+}
+if (process.argv.includes('--website')) {
+  if (matches(proposal) && original.next_run > Date.now() && state.billing?.status === 'internal') {
+    await call('routine', { ...website, next: original.next_run })
+  } else if (!matches(website)) throw Error('Plan changed. No write performed.')
+}
 const after = await call('state')
-if (process.argv.includes('--pivot') && untouched) {
+if (
+  process.argv.includes('--website') &&
+  (after.routine?.brief.campaign !== website.campaign ||
+    after.routine.next_run !== original.next_run ||
+    after.routine.brief.channels.join(',') !== 'other' ||
+    JSON.stringify(state.posts) !== JSON.stringify(after.posts))
+)
+  throw Error('Check website routine')
+
+if ((process.argv.includes('--pivot') && untouched) || process.argv.includes('--self-service')) {
   if (
     after.routine?.brief.campaign !== proposal.campaign ||
     after.routine.next_run !== original.next_run ||
@@ -68,7 +119,8 @@ console.log(
     ? {
         next: new Date(after.routine.next_run).toISOString(),
         days: after.routine.interval_days,
-        gtm: after.routine.brief.campaign === proposal.campaign,
+        gtm: [proposal.campaign, website.campaign].includes(after.routine.brief.campaign),
+        websiteOnly: after.routine.brief.campaign === website.campaign,
       }
     : null,
 )

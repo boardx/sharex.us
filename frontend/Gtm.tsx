@@ -14,12 +14,14 @@ import {
   UsersRound,
   UserRound,
   Building2,
-  Bot,
+  Network,
 } from 'lucide-react'
-import type { State, Post, AgentScope, BillingInterval } from '../src/shared'
+import { competitorComparisons } from '../src/buyer/personas'
+import { amounts, previewTargetUrl, type State, type Post, type AgentScope } from '../src/shared'
 import { Modal, api, message, toast } from './ui'
 import './gtm.css'
 
+const mcpUrl = 'https://sharex.us/mcp'
 const scopes: Record<AgentScope, string> = {
   draft: '生成并提交新草稿',
   report: '只读成效报表',
@@ -73,7 +75,7 @@ export function KeyManager({
   const [showKit, setShowKit] = useState(false)
   const [token, setToken] = useState('')
   const [busy, lock] = useState(false)
-  const needsUpgrade = !!(state.billing?.plan && state.billing.plan !== 'Agent')
+  const paused = state.billing?.access === false
   async function change(data: { name: string; scope: string } | { id: string }) {
     if (busy) return
     lock(true)
@@ -91,7 +93,7 @@ export function KeyManager({
     }
   }
   const close = () => {
-    if (!busy) {
+    if (!busy || token) {
       setToken('')
       setAdd(false)
     }
@@ -99,8 +101,8 @@ export function KeyManager({
   return (
     <section className="keyArea stack">
       <div className="line spread">
-        <h2>接入其他 Agent</h2>
-        <div className="line">
+        <h2>连接 Agent</h2>
+        <div className="line billControls">
           <button className="btn" onClick={() => setShowKit(!showKit)}>
             <CodeXml size={15} />
             {showKit ? '收起归因代码' : '落地页归因向导'}
@@ -110,26 +112,33 @@ export function KeyManager({
           </a>
         </div>
       </div>
-      <p>
-        每个密钥只给一种权限。将密钥放入运行环境的密钥管理器，切勿粘贴到提示词、网页或公共仓库。外部 Agent
-        无权审核或发布帖子。
-      </p>
-      {needsUpgrade && (
-        <div className="startBar">
-          <div>
-            <strong>升级至 Agent API 套餐以启用外部自动化密钥</strong>
-            <p>
-              当前工作区为 {state.billing?.plan} 套餐。升级至 Agent API（$499/月 或 $4,990/年）即可签发最多 20
-              把分权限密钥，并将每日 AI 起草额度提升至 80 次。
-            </p>
-          </div>
-          {upgrade && (
-            <button className="btn primary" onClick={upgrade}>
-              查看升级方案
-            </button>
-          )}
+      <div className="sxNote stack sxMcp">
+        <b>MCP 服务器 · Streamable HTTP</b>
+        <div className="line spread">
+          <code>{mcpUrl}</code>
+          <button
+            className="btn"
+            onClick={() =>
+              navigator.clipboard
+                .writeText(mcpUrl)
+                .then(() => toast('已复制 MCP 地址'))
+                .catch(() => toast('请手动复制地址'))
+            }
+          >
+            <Copy size={15} />
+            复制地址
+          </button>
         </div>
-      )}
+        <p>
+          在客户端的安全设置中配置请求头 <code>Authorization: Bearer &lt;专用密钥&gt;</code>。MCP 和 REST API
+          使用同一套分权限密钥。请勿使用工作区登录密钥，或在对话、网页和公共代码中填写密钥。
+        </p>
+      </div>
+      <p>
+        试用、Solo 和 Team 均含 MCP 和 API。直接提交已有文稿不占 AI 起草次数。外部 Agent
+        只能按授权操作，不能批准或发布帖子。
+      </p>
+      {paused && <p className="warning">试用或订阅已到期，外部调用暂停。你仍可撤销已有密钥。</p>}
       {showKit && (
         <div className="sxNote stack" aria-label="落地页归因与回传代码模板">
           <div className="line spread">
@@ -187,13 +196,13 @@ export function KeyManager({
         <h3>访问密钥</h3>
         <button
           className="btn primary"
-          onClick={() => (needsUpgrade && upgrade ? upgrade() : state.workspace ? setAdd(true) : login())}
+          onClick={() => (paused ? upgrade?.() : state.workspace ? setAdd(true) : login())}
         >
           <KeyRound size={15} />
-          {needsUpgrade ? '升级解锁密钥' : state.workspace ? '创建密钥' : '登录后创建密钥'}
+          {paused ? '查看订阅' : state.workspace ? '创建密钥' : '登录后创建密钥'}
         </button>
       </div>
-      {!state.keys?.length && (
+      {!paused && !state.keys?.length && (
         <p className="sxNote">还没有密钥。建议先创建一把起草密钥，让你的 Agent 提交第一份文案。</p>
       )}
       {state.keys?.map((k) => (
@@ -267,7 +276,7 @@ export function KeyManager({
                   ))}
                 </select>
               </label>
-              <p>创建后立即生效，有效期持续到手动撤销。请为不同 Agent 和用途分别创建密钥。</p>
+              <p>每把密钥只授予一种权限，仅在试用或订阅有效时可用。转化回传密钥只交给核实过订单的服务端。</p>
               <button disabled={busy} className="btn primary">
                 生成密钥
               </button>
@@ -315,10 +324,17 @@ export function Outcomes({
       lock(false)
     }
   }
+  const resolvedPreview = previewTargetUrl(p)
   return (
     <div className="sxNote stack">
       {p.campaign && <b>活动 · {p.campaign}</b>}
       {p.destination && <span className="sxCode">落地页 · {p.destination}</span>}
+      {resolvedPreview && (
+        <details className="sxLinkPreview">
+          <summary>核对跳转归因参数（预览不增加点击数）</summary>
+          <code className="sxCode">{resolvedPreview}</code>
+        </details>
+      )}
       <div className="line sxValues">
         <span>点击 {p.clicks || 0}</span>
         <span>线索 {p.leads || 0}</span>
@@ -384,63 +400,55 @@ export function Outcomes({
 const plans = [
   {
     id: 'Solo',
-    name: '超级个体',
+    name: '个人创作',
     icon: UserRound,
-    price: 39,
-    annualPrice: 390,
+    price: amounts.Solo / 100,
+    daily: 20,
     who: '独立开发者、顾问和一人公司',
-    items: ['按产品和目标受众起草', '多渠道日历与周期创作', '追踪每条帖子的点击与线索'],
+    items: ['Agent MCP 和 API 调用', '多渠道排期与周期创作', '按帖追踪点击、线索与成交'],
   },
   {
     id: 'Team',
-    name: '企业团队',
+    name: '团队运营',
     icon: Building2,
-    price: 199,
-    annualPrice: 1990,
+    price: amounts.Team / 100,
+    daily: 40,
     who: '有落地页和销售跟进人的企业',
-    items: ['包含个人版的内容工作流', '分活动比较线索、成交额与导出复盘', '每月 30 分钟运营复盘'],
+    items: ['Agent MCP 和 API 调用', '包含 Solo 的全部能力', '每月 30 分钟运营复盘'],
   },
-  {
-    id: 'Agent',
-    name: 'Agent API',
-    icon: Bot,
-    price: 499,
-    annualPrice: 4990,
-    who: '开发者、集成商和 Agent 产品',
-    items: ['通过 API 提交待审草稿', '只读报告与转化事件幂等回传', '每月 90 分钟接入支持'],
-  },
-]
+] as const
 export function Pricing({
   state,
   apply,
   refresh,
   support,
+  inquire,
   login,
 }: {
   state: State
-  apply: (plan: string) => void
+  apply: (plan: (typeof plans)[number]['id']) => void
   refresh: () => Promise<void>
   support: () => void
+  inquire: () => void
   login: () => void
 }) {
   const bill = state.billing
   const [busy, setBusy] = useState(false)
   const [error, fail] = useState('')
-  const [interval, setIntervalCycle] = useState<BillingInterval>('month')
   const [dealSize, setDealSize] = useState(1200)
   const [selected, confirm] = useState<(typeof plans)[number]>()
   const returning = new URLSearchParams(location.search).get('billing')
   const isOwner = bill?.status === 'internal'
   const active = bill?.status === 'active'
   const paid = active || bill?.status === 'past_due'
-  const annualAvailable = !bill || !!bill.annualReady
+  const preferred = bill?.plan ?? (state.profile?.plan === 'Team' ? 'Team' : 'Solo')
   const date = (time: number) => new Date(time).toLocaleDateString('zh-CN')
   const summary = !bill
-    ? '免费试用 7 天，无需信用卡。试用到期后，你可以选择按月或按年（省 2 个月）订阅。'
+    ? '免费试用 7 天，无需信用卡。选择月付后才会开始计费，未订阅不会扣款。'
     : isOwner
       ? '内部工作区已开通。此工作区不收费，可退出后注册独立客户工作区。'
       : active
-        ? bill.plan +
+        ? (bill.plan === 'Agent' ? 'Agent（旧版订阅）' : bill.plan) +
           ' · ' +
           (bill.cancelAtEnd ? '已取消自动续费，使用至 ' : '当前计费期至 ') +
           date(bill.paidUntil)
@@ -452,30 +460,44 @@ export function Pricing({
               ? '正在等待 Stripe 确认付款。'
               : '试用或订阅已结束。续订后可以恢复创作和发布。'
   useEffect(() => {
-    if (!bill || !returning || returning === 'cancel' || (active && returning === 'success')) return
+    if (!bill || isOwner || !(returning === 'return' || (returning === 'success' && !active))) return
+    let stopped = false
+    if (bill.ready) {
+      api('/api/billing/sync', {})
+        .then(() => {
+          if (!stopped) return refresh()
+        })
+        .catch(() => {
+          // Webhook and state polling can still complete a concurrent update.
+        })
+    }
     let n = 0
     const id = setInterval(() => {
       if (++n >= 6) clearInterval(id)
       refresh().catch(() => fail('无法刷新账单，请稍后再试'))
     }, 2500)
-    return () => clearInterval(id)
-  }, [bill?.status, returning])
+    return () => {
+      stopped = true
+      clearInterval(id)
+    }
+  }, [bill?.status, bill?.ready, returning])
   async function run(
     action: 'checkout' | 'portal' | 'abandon' | 'refresh',
-    plan?: string,
-    cycle: BillingInterval = interval,
+    plan?: (typeof plans)[number]['id'],
   ) {
     if (busy) return
     setBusy(true)
     fail('')
     try {
-      if (action === 'refresh') await refresh()
-      else if (action === 'abandon') {
+      if (action === 'refresh') {
+        if (bill?.ready && !isOwner) await api('/api/billing/sync', {})
+        await refresh()
+      } else if (action === 'abandon') {
         await api('/api/billing/abandon', {})
         history.replaceState(null, '', '/?trial=1')
         await refresh()
       } else {
-        const payload = plan ? (cycle === 'year' ? { plan, interval: 'year' } : { plan }) : {}
+        const payload = plan ? { plan } : {}
         const { url } = await api<{ url: string }>('/api/billing/' + action, payload)
         if (
           new URL(url).origin !==
@@ -492,38 +514,27 @@ export function Pricing({
   }
   return (
     <div className="pricePage stack">
-      <div className="line spread">
-        <h2>{bill ? '方案与订阅' : '从一条帖子，追踪到一笔成交'}</h2>
-        <div className="tabs" role="group" aria-label="计费周期">
-          <button
-            className={interval === 'month' ? 'on' : ''}
-            aria-pressed={interval === 'month'}
-            onClick={() => setIntervalCycle('month')}
-          >
-            按月计费
-          </button>
-          <button
-            className={interval === 'year' ? 'on' : ''}
-            aria-pressed={interval === 'year'}
-            onClick={() => setIntervalCycle('year')}
-          >
-            按年预付 · 省 2 个月
-          </button>
-        </div>
-      </div>
+      <h2>{bill ? '方案与订阅' : '每个工作区都能连接自己的 Agent'}</h2>
       <p>{summary}</p>
+      <p className="sxNote">
+        试用、Solo 和 Team 都包含 MCP 和 API。网页与 Agent 共享工作区的 AI 起草额度，试用每天最多 5
+        次。直接提交已有文稿不占起草次数，发布前由你审核。
+      </p>
       {bill?.mode === 'test' && <div className="warning">Stripe 测试环境 · 请勿输入真实支付信息。</div>}
       {!bill && returning && (
         <button className="btn" onClick={login}>
           登录原工作区核对订阅
         </button>
       )}
-      {returning === 'cancel' && !paid && (
-        <div className="sxNote">已离开结账页。可继续上次结账，或关闭它后更换套餐。</div>
+      {bill?.pending === 'Agent' && !paid ? (
+        <div className="sxNote">旧版方案已停止新购。请先关闭上次结账，再选择其他方案。</div>
+      ) : (
+        returning === 'cancel' &&
+        !paid && <div className="sxNote">已离开结账页。可继续上次结账，或关闭它后更换套餐。</div>
       )}
       {returning === 'success' && bill && !isOwner && (
         <div role="status" className="sxNote">
-          {active ? 'Stripe 已确认付款，订阅已生效。' : '等待 Stripe 确认。请不要重复付款。'}
+          {active ? '当前工作区的 Stripe 订阅已生效。' : '等待 Stripe 确认。请不要重复付款。'}
         </div>
       )}
       {bill && !isOwner && (
@@ -556,8 +567,7 @@ export function Pricing({
       )}
       <div className="sxScopes plans">
         {plans.map((p) => {
-          const { id, name, icon: Icon, price, annualPrice, who, items } = p
-          const yearLocked = interval === 'year' && !!bill && bill.ready && !annualAvailable
+          const { id, name, icon: Icon, price, daily, who, items } = p
           const label = !bill
             ? '开始免费试用'
             : isOwner
@@ -565,34 +575,24 @@ export function Pricing({
               : paid
                 ? bill.plan === id
                   ? '当前方案'
-                  : '请在账单门户管理'
+                  : '变更方案请联系支持'
                 : !bill.ready
                   ? '暂未开放收款'
-                  : yearLocked
-                    ? '年付待开通 · 请切回月付'
-                    : bill.pending === id
-                      ? '继续 Stripe 结账'
-                      : bill.pending
-                        ? '已有待完成结账'
-                        : '选择 ' + name
-          const shownPrice = interval === 'year' ? annualPrice : price
-          const breakEvenDeals = Math.max(
-            1,
-            Math.ceil((interval === 'year' ? annualPrice : price * 12) / Math.max(50, dealSize)),
-          )
+                  : bill.pending === id
+                    ? '继续 Stripe 结账'
+                    : bill.pending
+                      ? '已有待完成结账'
+                      : '选择 ' + id
+          const breakEvenDeals = Math.max(1, Math.ceil((price * 12) / Math.max(50, dealSize)))
           return (
-            <div key={id} className={id === (bill?.plan || state.profile?.plan || 'Solo') ? 'preferred' : ''}>
-              <Icon size={26} />
-              <h3>{name}</h3>
+            <div key={id} className={id === preferred ? 'preferred' : ''}>
+              <h3 className="line">
+                <Icon size={22} />
+                {id} <small>{name}</small>
+              </h3>
               <p>{who}</p>
               <div>
-                <strong>${shownPrice.toLocaleString('en-US')}</strong>{' '}
-                {interval === 'year' ? 'USD / 年' : 'USD / 月'}
-                {interval === 'year' && (
-                  <small className="saveTag">
-                    折合 ${(annualPrice / 12).toFixed(1)}/月 · 年省 ${price * 2}
-                  </small>
-                )}
+                <strong>${price}</strong> USD / 月
               </div>
               {items.map((x) => (
                 <span className="line" key={x}>
@@ -600,18 +600,19 @@ export function Pricing({
                   {x}
                 </span>
               ))}
-              <span>每日 AI 起草上限 {id === 'Solo' ? 20 : id === 'Team' ? 40 : 80} 次</span>
+              <span className="line">
+                <Check size={15} />
+                每日 AI 起草上限 {daily} 次
+              </span>
               <small className="roiHint">
-                按客单价 ${dealSize.toLocaleString('en-US')} 估算，全年仅需成交 {breakEvenDeals} 单即可覆盖年成本
+                按客单价 ${dealSize.toLocaleString('en-US')} 估算，{breakEvenDeals} 单的销售额可覆盖 12
+                个月月费。
               </small>
               <button
                 className="btn primary"
                 disabled={
                   busy ||
-                  !!(
-                    bill &&
-                    (!bill.ready || paid || isOwner || yearLocked || (bill.pending && bill.pending !== id))
-                  )
+                  !!(bill && (!bill.ready || paid || isOwner || (bill.pending && bill.pending !== id)))
                 }
                 onClick={() => {
                   if (!bill) apply(id)
@@ -626,12 +627,32 @@ export function Pricing({
             </div>
           )
         })}
+        <div>
+          <h3 className="line">
+            <Network size={22} />
+            Platform
+          </h3>
+          <p>为多个客户提供服务的企业与集成商</p>
+          <div>
+            <strong>企业询价</strong>
+          </div>
+          {['评估客户数量与授权需求', '核对调用量与技术支持范围', '按集成需求单独报价'].map((item) => (
+            <span className="line" key={item}>
+              <Check size={15} />
+              {item}
+            </span>
+          ))}
+          <small className="roiHint">仅为自己的工作区连接 Agent，选择 Solo 即可。</small>
+          <button className="btn" onClick={inquire}>
+            联系询价
+          </button>
+        </div>
       </div>
       <div className="sxNote roiBox">
         <div className="line spread">
           <span className="line">
             <Calculator size={16} />
-            <b>订阅回本门槛速算</b>
+            <b>订阅费用与销售额对比</b>
           </span>
           <label className="roiInput">
             你的平均客单价（USD）
@@ -645,17 +666,30 @@ export function Pricing({
             />
           </label>
         </div>
-        <p>
-          测算仅用于评估工具投入产出门槛，不构成任何获客数量或成交承诺。建议在 7
-          天免卡试用内先跑通「同一落地页 + 双角度帖文」的首轮真实预约测试。
-        </p>
+        <p>按月费连续支付 12 个月估算，未扣除交易成本和税费。销售额不等于利润，实际成交取决于你的业务。</p>
       </div>
+      <details className="sxNote">
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+          与开源自建及组合工具成本对比（月度综合 TCO）
+        </summary>
+        <div className="stack" style={{ marginTop: 10 }}>
+          {competitorComparisons.map((item) => (
+            <div key={item.id} style={{ paddingTop: 8, borderTop: '1px solid var(--line, rgba(127,127,127,0.18))' }}>
+              <div className="line spread" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <strong>{item.label}</strong>
+                <span>
+                  月现金 <b>${item.monthlyCostUsd}</b> · 综合 TCO <b>${item.effectiveTcoUsd}/月</b>
+                  {item.hiddenOpsHoursPerMonth > 0 ? `（含约 ${item.hiddenOpsHoursPerMonth}h 运维/对账）` : ''}
+                </span>
+              </div>
+              <small style={{ display: 'block', marginTop: 4 }}>{item.verdict}</small>
+            </div>
+          ))}
+        </div>
+      </details>
       <p>
-        开始试用可体验 Agent API，每日最多 5 次 AI 起草，额度用完后提供模板。付费后只有 Agent API
-        套餐可创建和调用外部 Agent 密钥。各套餐均需自行授权渠道，平台费用另计。
-      </p>
-      <p>
-        24 个平台中，12 个可授权发送或提交，12 个需要到平台后台完成。线索和成交需手动登记或通过 API 回传。
+        24 个平台中，12 个可授权发送或提交，12
+        个需要到平台后台完成。各渠道需自行授权，平台费用另计。线索和成交可手动登记或通过 API 回传。
       </p>
       <div className="line billControls">
         <a href="/terms" target="_blank" rel="noreferrer">
@@ -680,14 +714,12 @@ export function Pricing({
         >
           <div className="stack">
             <b>
-              {state.workspace?.name} · {selected.name}（{interval === 'year' ? '年付' : '月付'}）
+              {state.workspace?.name} · {selected.id} {selected.name}（月付）
             </b>
             <p>
-              你将前往 Stripe 结账。确认付款后立即开始计费，
-              {interval === 'year'
-                ? `每年自动续订，年费为 ${selected.annualPrice} 美元（较按月节省 ${selected.price * 2} 美元）。`
-                : `每月自动续订，月费为 ${selected.price} 美元。`}
-              最终金额和税费以 Stripe 结账页为准。
+              含 MCP 和 API，每天最多 {selected.daily} 次 AI 起草。你将前往 Stripe
+              结账。确认付款后立即开始计费，每月自动续订，月费为 {selected.price} 美元。 最终金额和税费以
+              Stripe 结账页为准。
             </p>
             <p>
               下次续费前可在「方案与价格」中管理订阅并取消自动续费。未使用的免费试用天数不会顺延到订阅之后。

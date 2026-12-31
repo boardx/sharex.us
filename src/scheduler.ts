@@ -16,7 +16,13 @@ type Job = {
 const maxAttempts = 3
 const staleAfter = 5 * 60_000
 
-async function deliver(db: D1Database, master: string | undefined, job: Job): Promise<PublishResult> {
+async function deliver(
+  db: D1Database,
+  master: string | undefined,
+  job: Job,
+  clock: () => number,
+  countRead: () => void,
+): Promise<PublishResult> {
   // The connection ID is pinned at approval. Never substitute a replacement account.
   const connection = await db
     .prepare(
@@ -34,11 +40,55 @@ async function deliver(db: D1Database, master: string | undefined, job: Job): Pr
   } catch {
     return { status: 'failed', detail: '无法解密渠道凭据，请重新连接' }
   }
-  return publish(job.channel, credentials, publishCopy(job), job.id)
+  let end = Infinity
+  if (Object.hasOwn(credentials, '__expiresAt')) {
+    end = Number(credentials.__expiresAt)
+    if (!Number.isSafeInteger(end) || end <= clock()) {
+      return { status: 'failed', detail: '授权已到期，未发送。请更新连接并重新审核，或手动发布。' }
+    }
+    delete credentials.__expiresAt
+  }
+  // Re-check the approved account and claim immediately before each provider
+  // request. A WeChat draft and the submission are separate side effects.
+  async function current() {
+    if (clock() >= end) return false
+    countRead()
+    try {
+      const row = await db
+        .prepare(
+          `
+        SELECT 1 AS ok FROM connections c JOIN posts p ON p.connection=c.id
+          AND p.workspace=c.workspace AND p.channel=c.channel
+        WHERE p.id=? AND p.workspace=? AND p.channel=? AND p.connection=?
+          AND p.status='sending' AND p.attempts=? AND p.updated=? AND c.cipher=?
+      `,
+        )
+        .bind(
+          job.id,
+          job.workspace,
+          job.channel,
+          job.connection,
+          job.attempts,
+          job.updated,
+          connection!.cipher,
+        )
+        .first<{ ok: number }>()
+      return row?.ok === 1 && clock() < end
+    } catch {
+      return false
+    }
+  }
+  const guard = job.channel === 'wechat' || job.channel === 'linkedin' ? current : undefined
+  return publish(job.channel, credentials, publishCopy(job), job.id, guard)
 }
 
 /** Run on a one-minute Cron. At most 26 D1 statements and 16 outgoing fetches per tick. */
-export async function dispatch(db: D1Database, master: string | undefined, now: number): Promise<void> {
+export async function dispatch(
+  db: D1Database,
+  master: string | undefined,
+  now: number,
+  mode: 'normal' | 'hold-direct' = 'normal',
+): Promise<void> {
   const started = Date.now()
   const clock = () => now + Math.max(0, Date.now() - started)
   // A crash could have happened after a platform accepted the post. Never replay blindly.
@@ -67,14 +117,24 @@ export async function dispatch(db: D1Database, master: string | undefined, now: 
     .bind(now, now, now)
     .run()
 
-  for (let index = 0; index < 8; index++) {
+  // The recovery build cannot claim any direct jobs, including pending retries.
+  if (mode === 'hold-direct') return
+  let remaining = 24
+  for (let index = 0; index < 8 && remaining >= 3; index++) {
+    const extra =
+      remaining >= 5
+        ? ''
+        : remaining === 4
+          ? "AND channel != 'wechat'"
+          : "AND channel NOT IN ('wechat','linkedin')"
+
     // One atomic statement arbitrates between cancellation and concurrent dispatchers.
     const job = await db
       .prepare(
         `
       UPDATE posts SET status = 'sending', attempts = attempts + 1, updated = ?, detail = '正在发送'
       WHERE id = (
-        SELECT id FROM posts WHERE status = 'scheduled' AND connection IS NOT NULL
+        SELECT id FROM posts WHERE status = 'scheduled' AND connection IS NOT NULL ${extra}
           AND next_try <= ? AND due <= ? ORDER BY next_try, id LIMIT 1
       )
       RETURNING id, workspace, channel, connection, content, destination, attempts, updated
@@ -84,7 +144,10 @@ export async function dispatch(db: D1Database, master: string | undefined, now: 
       .first<Job>()
     if (!job) break
 
-    const result = await deliver(db, master, job)
+    remaining -= 3
+    const result = await deliver(db, master, job, clock, () => {
+      remaining--
+    })
     const finished = clock()
     const retry = result.status === 'retry' && job.attempts < maxAttempts
     const status = result.status === 'retry' ? (retry ? 'scheduled' : 'failed') : result.status

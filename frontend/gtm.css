@@ -23,6 +23,16 @@
 .keyArea h3 {
   font-size: 16px;
 }
+.sxMcp code {
+  color: #5142bf;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.sxMcp .line,
+.keyArea > .line,
+.roiBox .line {
+  flex-wrap: wrap;
+}
 .keyLine {
   border-bottom: 1px solid var(--line);
   padding-bottom: 13px;
@@ -61,12 +71,20 @@
 .plans strong {
   font-size: 29px;
 }
+.plans h3 small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #616478;
+}
 .plans p {
-  flex: 1;
+  min-height: 3.5em;
 }
 .plans .btn {
   width: 100%;
-  margin-top: 14px;
+  margin-top: auto;
+  white-space: normal;
+  height: auto;
+  min-height: 38px;
 }
 .plans h3 {
   font-size: 20px;
@@ -136,6 +154,9 @@
   .sxScopes.plans > div {
     padding: 17px;
     gap: 9px;
+  }
+  .plans p {
+    min-height: 0;
   }
   .pulse {
     gap: 10px;
@@ -212,13 +233,6 @@
     monospace;
   overflow-x: auto;
 }
-.saveTag {
-  display: block;
-  margin-top: 4px;
-  color: #0e8263;
-  font-size: 12px;
-  font-weight: 550;
-}
 .roiHint {
   color: #5c6075;
   font-size: 12px;
@@ -242,13 +256,8 @@
   padding: 5px 9px;
 }
 @media (max-width: 420px) {
-  .pricePage .tabs {
-    width: 100%;
-  }
-  .pricePage .tabs button {
-    flex: 1;
-    padding: 0 8px;
-    font-size: 12px;
+  .keyArea .billControls {
+    gap: 8px;
   }
 }
 @media (max-width: 680px) {
@@ -264,4 +273,13 @@
   .startBar .btn {
     width: 100%;
   }
+}
+
+.siteTry {
+  display: inline-block;
+  color: #5230c1;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 1px 0 8px;
+  text-underline-offset: 3px;
 }

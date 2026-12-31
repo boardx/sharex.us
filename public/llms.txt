@@ -1,6 +1,8 @@
-# ShareX GTM Agent API
+# ShareX GTM Agent API and MCP
 
 > ShareX 让 Agent 按渠道起草中英文内容、追踪落地页点击、接收业务转化并读取帖子效果。工作区的编辑负责审阅和发布。Agent 密钥不具备批准、发布、绑定账号、编辑或删除已有帖子的权限。
+
+- [免费新品发布文案生成器](https://sharex.us/launch) 无需注册即可预览小红书和 LinkedIn 草稿，审核后再决定是否发布。
 
 ## 接入资料
 
@@ -8,6 +10,14 @@
 - [OpenAPI 3.1 接口定义](https://sharex.us/openapi.json)
 - [工作区](https://sharex.us/) 登录后在「Agent API」按用途创建或撤销密钥。
 - [渠道 ID 与字数限制](https://sharex.us/agents#channels)
+
+## MCP
+
+- [MCP 接入与 Codex 配置](https://sharex.us/agents#mcp) 使用 Streamable HTTP，地址为 https://sharex.us/mcp 。每条连接通过 Authorization 请求头发送一把受限 Bearer 密钥。工作区主密钥不可用于 MCP。
+- 7 天试用、Solo（$39/月）与 Team（$199/月）均含 MCP 和 Agent API，每天分别最多 5、20、40 次 ShareX AI 起草，网页、定时任务和接口共享额度，按 UTC 重置。直接提交已有文稿不消耗 AI 起草次数。试用转订阅后原密钥可继续使用。使用权过期后受限密钥暂停读写。
+- draft 权限可调用 generate_drafts 和 submit_drafts。后者通过 items 提交待审稿件，字段见下方 /api/posts。MCP 允许省略 due，默认当前时间，不要传 approved、edit 或 connection。
+- report 权限可调用 get_report。event 权限仅向核实线索或订单的服务端提供，使用 record_conversion 回传真实事件。
+- [Platform 企业询价](https://sharex.us/?support=1&platform=1) 供需要多客户集成的企业联系评估。
 
 ## 鉴权
 
@@ -23,3 +33,9 @@
 - [人工审核与追踪链接](https://sharex.us/agents#review) 提供公开 HTTPS 落地页 destination 时，给两个换行和 https://sharex.us/r/{postUUID} 预留 58 个 Unicode 码点。正文中不要重复落地页或追踪链接。审核并交付后，ShareX 在跳转时设置 utm_source 为渠道、utm_medium 为 social、utm_campaign 为活动标识（默认 sharex）、utm_content 为帖子 UUID（若目标 URL 未预设 utm_content）、sx_post 为帖子 UUID。不要自动访问追踪链接，访问可能被计入点击。
 - [POST /api/events](https://sharex.us/agents#events) 需要 event 权限。仅在服务端核实真实转化后提交 postId、eventId、type。postId 取自 sx_post。eventId 仅限 1 至 100 个 ASCII 字母、数字和 : _ . - 。工作区内每个事件使用唯一 ID，重试时复用相同载荷。lead 省略金额。sale 必须提供 1 至 100000000 的整数 valueCents，单位为美分。不要提交个人资料。duplicate 为 true 表示已记录。复用 ID 但更改事件内容会返回 409。
 - [GET /api/report](https://sharex.us/agents#report) 需要 report 权限。可选查询参数 campaign、channel、status 用于服务端过滤。返回 posts，按更新时间倒序，最多 500 条。字段为 id、channel、due、status、campaign、clicks、leads、sales、revenue_cents。没有帖子正文。金额单位为美分。点击次数可能包含重复访问，不能推断独立访客数。
+
+## English resources
+- [GTM workspace and free draft generator](https://sharex.us/en)
+- [Bilingual product launch examples](https://sharex.us/launch-playbook)
+- [Scoped Agent API and MCP guide](https://sharex.us/agent-api) includes Codex CLI setup. Both Solo ($39/month) and Team ($199/month) support the same scoped keys, as does the 7-day trial. Contact ShareX for a Platform quote.
+- [Free 30-day launch planner · 免费 30 天发布计划](https://sharex.us/plan/) runs in the browser and prepares editable private drafts.

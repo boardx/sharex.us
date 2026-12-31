@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { channels, getChannel, directContentError } from '../src/channels'
 import { type Brief, type Generation, offline } from '../src/offline'
-import { playbooks, experimentAngles, type Playbook } from '../src/playbooks'
+import { playbooks, experimentAngles, darkSocialCues, hasDarkSocialCue, type Playbook } from '../src/playbooks'
 import { type State, type Item, type Post, landing, publishCopy } from '../src/shared'
 import { Platform, Modal, api, toast, message, when } from './ui'
 
@@ -87,7 +87,7 @@ export function Compose({
     edit ? { variants: { [edit.channel]: edit.content }, source: 'template', note: edit.detail } : null,
   )
   const [busy, loading] = useState(false)
-  const [manual, toggle] = useState<string[]>([])
+  const [manual, toggle] = useState<string[]>(['wechat', 'wecom', 'linkedin'])
   const [ids] = useState(() =>
     Object.fromEntries(channels.map((c) => [c.id, edit?.id ?? crypto.randomUUID()])),
   )
@@ -296,7 +296,7 @@ export function Compose({
                           setConfirm(false)
                         }}
                       />
-                      直发至 {link(id)!.label}
+                      {id === 'linkedin' ? '个人主页公开发布至' : id === 'wechat' ? '提交公众号审核至' : id === 'wecom' ? '发送至企业微信群' : '直发至'} {link(id)!.label}
                     </label>
                   ) : (
                     <small>手动发布</small>
@@ -320,6 +320,24 @@ export function Compose({
                       ? '正文中已包含网址，系统还将自动追加专属追踪链接，请核对是否重复。'
                       : c.gtmTip}
                   </small>
+                )}
+                {hasDestination && c.linkPolicy === 'restricted' && !hasDarkSocialCue(copy) && (
+                  <div className="line">
+                    <button
+                      type="button"
+                      className="textBtn"
+                      onClick={() => {
+                        const cue = c.region === 'cn' ? darkSocialCues.zh : darkSocialCues.en
+                        review({
+                          ...generation,
+                          variants: { ...generation.variants, [id]: copy.trimEnd() + '\n' + cue },
+                        })
+                        setConfirm(false)
+                      }}
+                    >
+                      + 补充主页简介 / 自报来源引导（防暗社媒漏算）
+                    </button>
+                  </div>
                 )}
               </div>
             )

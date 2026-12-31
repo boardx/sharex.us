@@ -1,5 +1,10 @@
-import { member, signup, updateProfile, entitlement, support } from './membership'
-import { configured, checkout, portal, abandon, webhook } from './billing'
+import { receive, inbox } from './mail'
+import { handleMcp } from './mcp'
+import { locale } from './locale'
+import { runBuyerAudit } from './buyer'
+import { handleTeam } from './team/worker'
+import { member, signup, readProfile, updateProfile, entitlement, support } from './membership'
+import { checkBilling, configured, checkout, portal, abandon, syncBilling, webhook } from './billing'
 import {
   ensure,
   string,
@@ -11,7 +16,7 @@ import {
   recordEvent,
   attribution,
 } from './gtm'
-import { publishCopy, type AgentKey } from './shared'
+import { isSelfServePlan, publishCopy, type AgentKey } from './shared'
 import { getChannel, validateCredentials, directContentError } from './channels'
 import { generate, offline, type Brief } from './generate'
 import { targetsFor } from './offline'
@@ -87,8 +92,20 @@ async function quota(db: D1Database, scope: string, max: number) {
     .run()
   return result.meta.changes > 0
 }
-async function workspaceDraft(env: Env, ws: string, brief: Brief) {
-  if (!env.AI) return offline(brief)
+async function countSite(db: D1Database, event: 'launch' | 'ai' | 'template') {
+  try {
+    await db
+      .prepare(
+        'INSERT INTO site_daily(day,event) VALUES(?,?) ON CONFLICT(day,event) DO UPDATE SET hits=hits+1',
+      )
+      .bind(Math.floor(Date.now() / day), event)
+      .run()
+  } catch {
+    console.warn('Site counter unavailable')
+  }
+}
+async function workspaceAI(env: Env, ws: string) {
+  if (!env.AI) return undefined
   const account = await member(env.DB, ws)
   const limit = account
     ? account.plan === 'Agent'
@@ -103,7 +120,13 @@ async function workspaceDraft(env: Env, ws: string, brief: Brief) {
     (await quota(env.DB, 'ai:' + ws, limit)) &&
     (!account || account.plan || (await quota(env.DB, 'trialAI', 120)))
   )
-    return generate(brief, env.AI)
+    return env.AI
+  return undefined
+}
+async function workspaceDraft(env: Env, ws: string, brief: Brief) {
+  if (!env.AI) return offline(brief)
+  const ai = await workspaceAI(env, ws)
+  if (ai) return generate(brief, ai)
   const local = offline(brief)
   return { ...local, note: '今日 AI 次数已用完。' + local.note }
 }
@@ -238,7 +261,7 @@ async function api(request: Request, env: Env) {
   if (post && route === '/api/stripe/webhook') return json(await webhook(request, env, now))
   if (!post && route === '/api/health') {
     const last = await db.prepare("SELECT ts FROM health WHERE key='cron'").first<number>('ts')
-    return json({ ok: true, cron: last, ai: !!env.AI })
+    return json({ ok: true, cron: last, ai: !!env.AI, billing: configured(env)?.mode ?? 'unavailable' })
   }
   if (post && request.headers.has('origin'))
     ensure(request.headers.get('origin') === url.origin, '请在本站提交', 403)
@@ -322,7 +345,7 @@ async function api(request: Request, env: Env) {
       plan = string(data.plan, 20)
     ensure(
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
-        ['Solo', 'Team', 'Agent'].includes(plan) &&
+        isSelfServePlan(plan) &&
         data.consent === true,
       '请检查邮箱并同意申请说明',
     )
@@ -354,6 +377,19 @@ async function api(request: Request, env: Env) {
   const account = ws ? await member(db, ws) : null
   const stripeCfg = configured(env)
   const billing = entitlement(account, now, stripeCfg?.mode ?? null, !!stripeCfg?.annualPrices)
+  if (route === '/api/inbox') {
+    ensure(ws && !client && !account, 'Forbidden', 403)
+    if (post)
+      ensure(request.headers.get('Origin') === url.origin && expectedWorkspace === ws, 'Forbidden', 403)
+    return json(await inbox(env, ws, data, post, now))
+  }
+  if (route === '/api/billing/check' && !post) {
+    ensure(ws && !client && !account, '仅限内部工作区', 403)
+    return json(await checkBilling(env))
+  }
+  // Delegated reads and writes require active access, including GET /api/report.
+  // Owners retain reporting and shutdown controls after expiry.
+  if (client) ensure(billing.access, '试用或订阅已结束，外部接入已暂停。', 402)
   if (ws && post) {
     if (route === '/api/support') return json(await support(db, ws, data, now))
     if (route === '/api/billing/checkout') {
@@ -362,6 +398,11 @@ async function api(request: Request, env: Env) {
     }
     if (route === '/api/billing/portal') return json(await portal(env, account))
     if (route === '/api/billing/abandon') return json(await abandon(env, account))
+    if (route === '/api/billing/sync') {
+      ensure(!client, '仅限工作区所有者', 403)
+      ensure(await quota(db, 'bill-sync:' + ws, 50), '请求过多，请稍后再试', 429)
+      return json(await syncBilling(env, account))
+    }
     const manage =
       route === '/api/keys/revoke' ||
       route === '/api/disconnect' ||
@@ -375,8 +416,6 @@ async function api(request: Request, env: Env) {
     ) {
       ensure(await quota(db, 'writes:' + ws, billing.plan ? 3000 : 120), '已达到当天工作区写入次数上限', 429)
     }
-    if (billing.plan && billing.plan !== 'Agent' && (client || route === '/api/keys'))
-      throw new HttpError('此功能需要 Agent API 套餐', 402)
   }
   if (!post && route === '/api/report') {
     ensure(ws, '请先登录工作区', 401)
@@ -396,9 +435,17 @@ async function api(request: Request, env: Env) {
     }
     if (filterStatus) {
       ensure(
-        ['draft', 'scheduled', 'sending', 'manual', 'done', 'sent', 'failed', 'unknown', 'cancelled'].includes(
-          filterStatus,
-        ),
+        [
+          'draft',
+          'scheduled',
+          'sending',
+          'manual',
+          'done',
+          'sent',
+          'failed',
+          'unknown',
+          'cancelled',
+        ].includes(filterStatus),
         '不支持该状态筛选',
       )
       clauses.push('status=?')
@@ -412,7 +459,14 @@ async function api(request: Request, env: Env) {
       .all()
     return json({ posts: posts.results })
   }
-  if (!post && route === '/api/state') {
+  const isBuyer = !post && route === '/api/buyer'
+  const isTeam =
+    (!post && route === '/api/team') || (post && ['/api/team/work', '/api/team/brief'].includes(route))
+  if (isTeam || isBuyer) {
+    ensure(ws && workspace && !client, '请先登录工作区', 401)
+    if (post) ensure(await quota(db, 'team:' + ws, 350), '今日操作达到上限，请明天再试', 429)
+  }
+  if (isTeam || isBuyer || (!post && route === '/api/state')) {
     if (!ws) return json({ workspace: null, connections: [], posts: [], routine: null })
     const [links, posts, rule, keys] = await Promise.all([
       db.prepare('SELECT id,channel,label FROM connections WHERE workspace=?').bind(ws).all<Link>(),
@@ -431,29 +485,41 @@ async function api(request: Request, env: Env) {
         .bind(ws)
         .all<AgentKey>(),
     ])
-    return json({
+    const state = {
       workspace,
-      profile: account ? JSON.parse(account.profile) : null,
+      profile: account ? readProfile(account) : null,
       billing,
       keys: keys.results,
       connections: links.results,
       posts: posts.results,
       routine: rule ? { ...rule, brief: JSON.parse(rule.brief) } : null,
-    })
+    }
+    if (isBuyer) return json(runBuyerAudit(state, now))
+    if (isTeam) return json(await handleTeam(db, state, route, data, now, () => workspaceAI(env, ws)))
+    return json(state)
   }
   ensure(post, '没有此接口', 404)
   if (route === '/api/generate') {
     const brief = readBrief(data)
-    if (!env.AI) return json(offline(brief))
+    const respond = async (result: ReturnType<typeof offline>) => {
+      if (!ws && data.source === 'launch') await countSite(db, result.source)
+      return json(result)
+    }
+    if (!env.AI) return respond(offline(brief))
     if (!ws && !((await quota(db, 'demo:' + (await visitor()), 3)) && (await quota(db, 'demo', 25)))) {
       const local = offline(brief)
-      return json({ ...local, note: '今日 AI 次数已用完。' + local.note })
+      return respond({ ...local, note: '今日 AI 次数已用完。' + local.note })
     }
     const result = ws ? await workspaceDraft(env, ws, brief) : await generate(brief, env.AI)
     console.log(
-      JSON.stringify({ event: 'generation', source: result.source, count: brief.channels.length, guest: !ws }),
+      JSON.stringify({
+        event: 'generation',
+        source: result.source,
+        count: brief.channels.length,
+        guest: !ws,
+      }),
     )
-    return json(result)
+    return respond(result)
   }
   ensure(ws, '请先登录工作区', 401)
   if (route === '/api/profile') return json(await updateProfile(db, ws, account, data))
@@ -471,6 +537,17 @@ async function api(request: Request, env: Env) {
         validateCredentials(channel, credentials)
       } catch (e) {
         throw new HttpError(e instanceof Error ? e.message : '无效的凭据')
+      }
+      // Store optional client-declared cut-off inside the existing sealed payload.
+      // Only after credential validation, so clients cannot inject reserved metadata.
+      if (data.expiresAt !== undefined) {
+        ensure(
+          (channel === 'linkedin' || channel === 'wechat') &&
+            typeof data.expiresAt === 'number' && Number.isSafeInteger(data.expiresAt) &&
+            data.expiresAt > now && data.expiresAt <= 8640000000000000,
+          '请选择有效的未来授权到期时间',
+        )
+        credentials.__expiresAt = String(data.expiresAt)
       }
       const cipher = await seal(env.VAULT_KEY, ws, channel, credentials)
       await db
@@ -593,6 +670,9 @@ async function agent(env: Env, now: number) {
   ])
 }
 export default {
+  async email(message, env) {
+    await receive(message, env.DB)
+  },
   async fetch(request, env) {
     const url = new URL(request.url)
     if (url.hostname === 'www.sharex.us' || (url.hostname === 'sharex.us' && url.protocol !== 'https:')) {
@@ -601,6 +681,43 @@ export default {
       return Response.redirect(url.href, 308)
     }
     try {
+      if (['/', '/en', '/zh', '/launch'].includes(url.pathname) && ['GET', 'HEAD'].includes(request.method)) {
+        const { lang, choice } = locale(request)
+        const target = new URL(url)
+        if (lang === 'en') target.pathname = '/en'
+        if (url.pathname === '/zh') target.pathname = '/launch'
+        const raw = await env.ASSETS.fetch(new Request(target, request))
+        const response = new Response(raw.body, raw)
+        response.headers.set('Content-Language', lang === 'en' ? 'en' : 'zh-CN')
+        response.headers.set('Cache-Control', 'private, no-store')
+        response.headers.append('Vary', 'Cookie, Accept-Language')
+        if (choice)
+          response.headers.append(
+            'Set-Cookie',
+            'sx_lang=' +
+              choice +
+              '; Path=/; Max-Age=31536000; SameSite=Lax' +
+              (url.protocol === 'https:' ? '; Secure' : ''),
+          )
+        if (
+          request.method !== 'GET' ||
+          (!['/launch', '/zh'].includes(url.pathname) &&
+            (lang !== 'en' ||
+              url.searchParams.has('billing') ||
+              url.searchParams.has('start') ||
+              request.headers.get('Cookie')?.includes('sx_session=')))
+        )
+          return response
+        if (
+          response.ok &&
+          !request.headers.get('sec-purpose')?.includes('prefetch') &&
+          !/bot|spider|crawler|preview/i.test(request.headers.get('user-agent') || '')
+        )
+          await countSite(env.DB, 'launch')
+        return response
+      }
+      if (url.pathname === '/mcp' || url.pathname === '/mcp/')
+        return await handleMcp(request, env.DB, body, (toolRequest) => api(toolRequest, env))
       if (url.pathname.startsWith('/r/')) return await attribution(env.DB, request, url)
       if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
       return await api(request, env)
@@ -615,25 +732,32 @@ export default {
     }
   },
   async scheduled(_control, env) {
-    const now = Date.now()
-    await env.DB.prepare(
-      `UPDATE posts SET status='cancelled',detail='试用或订阅结束，排期已取消，请续订后重新审核',updated=?
-        WHERE status='scheduled' AND workspace IN(SELECT workspace FROM members WHERE trial_end<=? AND paid_until<=?)`,
-    )
-      .bind(now, now, now)
-      .run()
-    await dispatch(env.DB, env.VAULT_KEY, now)
-    await agent(env, now)
-    await env.DB.prepare("INSERT OR REPLACE INTO health(key,ts) VALUES('cron',?)").bind(now).run()
-    if (new Date(now).getUTCMinutes() === 0)
-      await env.DB.batch([
-        env.DB.prepare('DELETE FROM sessions WHERE expires<=?').bind(now),
-        env.DB.prepare('DELETE FROM billing_events WHERE created<?').bind(now - 90 * day),
-        env.DB.prepare('DELETE FROM support_requests WHERE resolved IS NOT NULL AND resolved<?').bind(
-          now - 90 * day,
-        ),
-        env.DB.prepare('DELETE FROM counters WHERE day<?').bind(Math.floor(now / day) - 2),
-        env.DB.prepare('DELETE FROM leads WHERE created<?').bind(now - 90 * day),
-      ])
+    await runScheduled(env, 'normal')
   },
 } satisfies ExportedHandler<Env>
+
+export async function runScheduled(env: Env, mode: 'normal' | 'hold-direct') {
+  const now = Date.now()
+  await env.DB.prepare(
+    `UPDATE posts SET status='cancelled',detail='试用或订阅结束，排期已取消，请续订后重新审核',updated=?
+      WHERE status='scheduled' AND workspace IN(SELECT workspace FROM members WHERE trial_end<=? AND paid_until<=?)`,
+  )
+    .bind(now, now, now)
+    .run()
+  await dispatch(env.DB, env.VAULT_KEY, now, mode)
+  await agent(env, now)
+  await env.DB.prepare("INSERT OR REPLACE INTO health(key,ts) VALUES('cron',?)").bind(now).run()
+  if (new Date(now).getUTCMinutes() === 0)
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM mail_tickets WHERE status IN ('sent','closed') AND touched<?").bind(
+        now - 90 * day,
+      ),
+      env.DB.prepare('DELETE FROM sessions WHERE expires<=?').bind(now),
+      env.DB.prepare('DELETE FROM billing_events WHERE created<?').bind(now - 90 * day),
+      env.DB.prepare('DELETE FROM support_requests WHERE resolved IS NOT NULL AND resolved<?').bind(
+        now - 90 * day,
+      ),
+      env.DB.prepare('DELETE FROM counters WHERE day<?').bind(Math.floor(now / day) - 2),
+      env.DB.prepare('DELETE FROM leads WHERE created<?').bind(now - 90 * day),
+    ])
+}

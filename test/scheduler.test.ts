@@ -219,3 +219,17 @@ test('bounds each tick even with a backlog', async (t) => {
   assert.equal(f.outgoing.length, 8)
   assert.ok(f.queries() <= 26)
 })
+
+test('time-limited connections are incompatible with the legacy sender after rollback', async () => {
+  for (const channel of ['linkedin', 'wechat']) {
+    const plain = await seal(master, 'studio', channel, credentials)
+    assert.ok(plain.startsWith('v1.'))
+    assert.deepEqual(await unseal(master, 'studio', channel, plain), credentials)
+    const grant = { ...credentials, __expiresAt: String(now + 60000) }
+    const limited = await seal(master, 'studio', channel, grant)
+    assert.ok(limited.startsWith('v2.'))
+    assert.deepEqual(await unseal(master, 'studio', channel, limited), grant)
+    await assert.rejects(unseal(master, 'studio', channel, 'v1.' + limited.slice(3)))
+    await assert.rejects(unseal(master, 'other', channel, limited))
+  }
+})

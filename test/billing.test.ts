@@ -3,9 +3,18 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { test, type TestContext } from 'node:test'
 import Stripe from 'stripe'
-import { abandon, checkout, configured, portal, webhook, type Config } from '../src/billing'
-import { entitlement, member, type Member, type Plan } from '../src/membership'
-import { day } from '../src/shared'
+import {
+  abandon,
+  checkBilling,
+  checkout,
+  configured,
+  portal,
+  syncBilling,
+  webhook,
+  type Config,
+} from '../src/billing'
+import { entitlement, member, type Member } from '../src/membership'
+import { day, type SelfServePlan } from '../src/shared'
 
 // Synthetic data only. Use the actual Stripe SDK for serialization and webhook verification.
 const now = Date.UTC(2027, 0, 1)
@@ -134,7 +143,7 @@ function fixture(t: TestContext) {
     }
   })
 
-  async function start(plan: Plan = 'Solo', ws = 'a') {
+  async function start(plan: SelfServePlan = 'Solo', ws = 'a') {
     const m = await row(ws)
     if (!m.customer) reply(createCustomer, { id: 'cus_' + ws })
     const link = ws === 'a' ? url : 'https://checkout.stripe.com/c/pay/cs_b'
@@ -224,16 +233,54 @@ test('disabled or inconsistent Stripe settings and invalid plans fail before any
     JSON.stringify({ ...config, mode: 'live' }),
     JSON.stringify({ ...config, key: 'sk_test_placeholder' }),
     JSON.stringify({ ...config, portal: '' }),
+    JSON.stringify({ ...config, prices: { Solo: config.prices.Solo, Agent: config.prices.Agent } }),
+    JSON.stringify({ ...config, prices: { ...config.prices, Platform: 'price_Enterprise' } }),
     JSON.stringify({ ...config, prices: { ...config.prices, Agent: config.prices.Team } }),
   ]) {
     const disabled = { ...env, STRIPE_CONFIG }
     assert.equal(configured(disabled), null)
     await assert.rejects(checkout(disabled, m, 'Solo', now), { status: 503 })
   }
-  await assert.rejects(checkout(env, m, 'Enterprise', now), { status: 400 })
+  for (const plan of ['Enterprise', 'Agent', 'Platform']) {
+    for (const interval of ['month', 'year']) {
+      await assert.rejects(checkout(env, m, plan, now, interval), { status: 400 })
+    }
+  }
   await assert.rejects(checkout(env, null, 'Solo', now), { status: 409 })
   await assert.rejects(portal(env, m), { status: 409 })
   assert.deepEqual(await row(), m)
+})
+
+test('readiness only verifies the two self-service prices even when a legacy mapping is present', async (t) => {
+  const { env, reply } = fixture(t)
+  const current = { Solo: config.prices.Solo, Team: config.prices.Team }
+  for (const prices of [current, config.prices]) {
+    const settings = { ...env, STRIPE_CONFIG: JSON.stringify({ ...config, prices }) }
+    assert.deepEqual(configured(settings)?.prices, prices)
+    for (const [plan, id] of Object.entries(current)) {
+      reply('GET /v1/prices/' + id, {
+        active: true,
+        livemode: false,
+        currency: 'usd',
+        unit_amount: plan === 'Solo' ? 3900 : 19900,
+        recurring: { interval: 'month', interval_count: 1 },
+      })
+    }
+    reply('GET /v1/billing_portal/configurations/' + config.portal, {
+      active: true,
+      features: {
+        invoice_history: { enabled: true },
+        payment_method_update: { enabled: true },
+        subscription_cancel: { enabled: true, mode: 'at_period_end' },
+      },
+    })
+    assert.deepEqual(await checkBilling(settings), {
+      configured: true,
+      mode: 'test',
+      prices: true,
+      portal: true,
+    })
+  }
 })
 
 test('concurrent checkout opens one subscription session and subsequent calls reuse its URL', async (t) => {
@@ -268,7 +315,7 @@ test('concurrent checkout opens one subscription session and subsequent calls re
   assert.equal(params.get('cancel_url'), 'https://sharex.us/?billing=cancel')
   assert.equal(Number(params.get('expires_at')), Math.floor(m.checkout_until / 1000))
   assert.deepEqual(await checkout(env, m, 'Team', now + 1), { url })
-  await assert.rejects(checkout(env, m, 'Agent', now + 1), { status: 409 })
+  await assert.rejects(checkout(env, m, 'Solo', now + 1), { status: 409 })
   await assert.rejects(portal(env, m), { status: 409 })
 })
 
@@ -317,7 +364,7 @@ test('webhook requires a fresh Stripe signature on the exact bytes in the config
 test('unrelated events, mismatched checkout identifiers and cross-customer data grant no access', async (t) => {
   const { row, start, reply, deliver, received } = fixture(t)
   const a = await start(),
-    b = await start('Agent', 'b')
+    b = await start('Team', 'b')
   assert.deepEqual(await deliver('customer.created', completed(a)), ack)
   for (const patch of [
     { customer: 'cus_missing' },
@@ -376,9 +423,18 @@ test('a signed completion cannot stand in for a settled invoice on the selected 
   assert.equal(received(), 0)
 })
 
-test('a failed refresh or conflicting update leaves an event retryable, then duplicates perform no writes', async (t) => {
-  const { env, row, start, reply, deliver, received, sql } = fixture(t)
-  const m = await start('Agent')
+test('legacy Agent checkout settles after retry, supports renewal and portal, and cannot be purchased again', async (t) => {
+  const { env, row, reply, deliver, received, sql } = fixture(t)
+  // A Stripe session created before the retirement of new Agent sales.
+  sql
+    .prepare(
+      "UPDATE members SET customer='cus_a',checkout_plan='Agent',checkout_id='cs_a',checkout_key='historical',checkout_url=?,checkout_until=? WHERE workspace='a'",
+    )
+    .run(url, now + 60000)
+  const m = await row()
+  await assert.rejects(checkout(env, m, 'Agent', now), { status: 400 })
+  await assert.rejects(checkout(env, m, 'Solo', now), { status: 409 })
+  assert.deepEqual(await row(), m)
   const id = 'evt_initial'
   reply(readSub, stripeError, 503)
   await assert.rejects(deliver(success, completed(m), id))
@@ -404,7 +460,23 @@ test('a failed refresh or conflicting update leaves an event retryable, then dup
   assert.deepEqual(await deliver(success, completed(m), id), ack)
   assert.deepEqual(await row(), paid)
   assert.equal(received(), 1)
-  await assert.rejects(checkout(env, paid, 'Agent', now), { status: 409 })
+  await assert.rejects(checkout(env, paid, 'Agent', now), { status: 400 })
+  await assert.rejects(checkout(env, paid, 'Team', now), { status: 409 })
+  const portalUrl = 'https://billing.stripe.com/p/session/legacy'
+  reply(createPortal, { url: portalUrl })
+  assert.deepEqual(await portal(env, paid), { url: portalUrl })
+  reply(readSub, subscription(m, next))
+  await syncBilling(env, paid)
+  assert.equal((await row()).paid_until, next)
+  reply(readSub, { ...subscription(m, next), status: 'canceled' })
+  await deliver('customer.subscription.deleted', subscription(m, next))
+  const canceled = await row()
+  assert.equal(canceled.status, 'canceled')
+  assert.equal(canceled.paid_until, 0)
+  await assert.rejects(checkout(env, canceled, 'Agent', next), { status: 400 })
+  reply(createSession, { id: 'cs_return', url })
+  await checkout(env, canceled, 'Solo', next)
+  assert.equal((await row()).checkout_plan, 'Solo')
 })
 
 test('invoice-first delivery, renewal, failed collection, recovery and final cancellation track live state', async (t) => {
@@ -611,4 +683,151 @@ test('annual prepay checkout and webhook enforce 10x annual USD pricing and fail
   assert.equal(activated.plan, 'Team')
   assert.equal(activated.status, 'active')
   assert.equal(activated.paid_until, yearThrough)
+})
+
+test('a completed session cannot be replaced while its first webhook is delayed', async (t) => {
+  const { env, row, start, reply } = fixture(t)
+  const m = await start()
+  reply(getSession, completed(m))
+  await assert.rejects(checkout(env, m, 'Solo', m.checkout_until + 1), { status: 409 })
+  assert.equal((await row()).checkout_key, m.checkout_key)
+  reply(getSession, { ...completed(m), status: 'expired' })
+  reply(createSession, { id: 'cs_restarted', url })
+  await checkout(env, m, 'Solo', m.checkout_until + 2)
+  assert.equal((await row()).checkout_id, 'cs_restarted')
+})
+test('same plan with another billing interval never reuses an old checkout URL', async (t) => {
+  const { env, start } = fixture(t)
+  const m = await start()
+  const allIntervals = {
+    ...env,
+    STRIPE_CONFIG: JSON.stringify({
+      ...config,
+      annualPrices: { Solo: 'price_SoloYear', Team: 'price_TeamYear', Agent: 'price_AgentYear' },
+    }),
+  }
+  await assert.rejects(checkout(allIntervals, m, 'Solo', now + 1, 'year'), { status: 409 })
+})
+test('live secret bindings require both restricted key and signature, with monthly prices only', async (t) => {
+  const { env } = fixture(t)
+  const secret = 'whsec_' + crypto.randomUUID().replaceAll('-', '')
+  const key = 'rk_live_' + crypto.randomUUID().replaceAll('-', '')
+  const signing = { ...env, STRIPE_WEBHOOK_SECRET: secret }
+  assert.equal(configured(signing), null)
+  assert.equal(configured({ ...signing, STRIPE_API_KEY: key.replace('rk_live', 'rk_test') }), null)
+  const c = configured({ ...signing, STRIPE_API_KEY: key })
+  assert.equal(c?.mode, 'live')
+  assert.equal(c?.annualPrices, undefined)
+  assert.equal(new Set(Object.values(c!.prices)).size, 3)
+  assert.deepEqual(
+    await webhook(signed('invoice.paid', { customer: 'unrelated' }, { live: true, secret }), signing, now),
+    { received: true },
+  )
+  await assert.rejects(
+    webhook(signed('invoice.paid', { customer: 'unrelated' }, { live: true }), signing, now),
+    { status: 400 },
+  )
+})
+
+test('server-side reconciliation recovers a paid checkout and portal changes before a delayed webhook', async (t) => {
+  const { env, row, reply, start, received, deliver } = fixture(t)
+  await syncBilling(env, await row())
+  const m = await start('Team')
+  const s = { ...completed(m), livemode: false }
+  reply(getSession, s)
+  reply(readSub, subscription(m))
+  await syncBilling(env, m)
+  const active = await row()
+  assert.equal(active.status, 'active')
+  assert.equal(active.plan, 'Team')
+  assert.equal(active.paid_until, end)
+  assert.equal(active.checkout_id, null)
+  assert.equal(received(), 0)
+  await deliver(success, s)
+  assert.equal((await row()).revision, active.revision)
+  reply(readSub, { ...subscription(m), cancel_at_period_end: true })
+  await syncBilling(env, active)
+  assert.equal((await row()).cancel_end, 1)
+  reply(readSub, { ...subscription(m), status: 'canceled' })
+  await syncBilling(env, await row())
+  assert.equal((await row()).paid_until, 0)
+  assert.equal((await row()).status, 'canceled')
+  assert.equal(received(), 0)
+})
+
+test('sync rejects mismatched checkout bindings and cannot grant for open, unpaid or wrong-priced checkouts', async (t) => {
+  const { env, row, reply, start, received } = fixture(t)
+  const m = await start()
+  const s = { ...completed(m), livemode: false }
+  for (const diff of [
+    { customer: 'cus_b' },
+    { id: 'cs_b' },
+    { client_reference_id: 'wrong' },
+    { livemode: true },
+    { mode: 'payment' },
+  ]) {
+    reply(getSession, { ...s, ...diff })
+    await assert.rejects(syncBilling(env, m), /无法核对/)
+  }
+  for (const diff of [{ payment_status: 'unpaid' }, { status: 'open' }, { status: 'expired' }]) {
+    reply(getSession, { ...s, ...diff })
+    await syncBilling(env, m)
+  }
+  for (const diff of [
+    { latest_invoice: null },
+    { customer: 'cus_b' },
+    { livemode: true },
+    { metadata: {} },
+    { items: subscription({ ...m, checkout_plan: 'Team' }).items },
+  ]) {
+    reply(getSession, s)
+    reply(readSub, { ...subscription(m), ...diff })
+    await syncBilling(env, m)
+  }
+  assert.deepEqual(await row(), m)
+  assert.equal(received(), 0)
+})
+
+test('definitive rejection releases first checkout lock while ambiguous retries retain their identity', async (t) => {
+  const { env, row, reply } = fixture(t)
+  reply(createCustomer, { id: 'cus_a' })
+  reply(createSession, { error: { type: 'invalid_request_error', message: 'rejected' } }, 400)
+  await assert.rejects(checkout(env, await row(), 'Solo', now), /未能打开/)
+  assert.equal((await row()).checkout_key, null)
+  reply(createSession, stripeError, 403)
+  await assert.rejects(checkout(env, await row(), 'Team', now), /未能打开/)
+  assert.equal((await row()).checkout_until, 0)
+  reply(createSession, stripeError, 503)
+  await assert.rejects(checkout(env, await row(), 'Solo', now), /未能打开/)
+  const m = await row()
+  assert.ok(m.checkout_key)
+  reply(createSession, stripeError, 403)
+  await assert.rejects(checkout(env, m, 'Solo', now + 60000), /未能打开/)
+  assert.equal((await row()).checkout_key, m.checkout_key)
+})
+
+test('first verified invoice stays associated with activation, never replaced by renewal or exposed in billing state', async (t) => {
+  const { sql, env, reply, start, row, deliver } = fixture(t)
+  const m = await start()
+  const evidence = () =>
+    sql
+      .prepare(
+        'SELECT first_paid_invoice,first_paid_cents,first_paid_live,first_paid_at,first_paid_plan FROM members WHERE workspace=?',
+      )
+      .get(m.workspace)
+  assert.equal(evidence()?.first_paid_at, null)
+  reply(readSub, subscription(m))
+  await deliver(success, completed(m))
+  const first = evidence()
+  assert.equal(first?.first_paid_invoice, 'in_a')
+  assert.equal(first?.first_paid_live, 0)
+  assert.equal(first?.first_paid_cents, 3900)
+  assert.equal(first?.first_paid_plan, 'Solo')
+  assert.ok(first?.first_paid_at)
+  const renewal = subscription(m, next)
+  renewal.latest_invoice.id = 'in_renewal'
+  reply(readSub, renewal)
+  await syncBilling(env, await row())
+  assert.deepEqual(evidence(), first)
+  assert.ok(!JSON.stringify(entitlement(await row(), now, 'test')).includes('in_a'))
 })

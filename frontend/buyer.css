@@ -1,0 +1,459 @@
+.byPage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding-bottom: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.byHero,
+.bySection {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  padding: clamp(14px, 2.2vw, 22px);
+}
+.byHeroTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.byKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.byHero h2 {
+  font-size: clamp(18px, 2.4vw, 22px);
+  margin: 0 0 6px;
+}
+.byHero p {
+  margin: 0;
+  color: #5b6075;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.byReceipt {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.byReceipt > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8f9fd;
+  border: 1px solid #eceef6;
+}
+.byReceipt small {
+  display: block;
+  font-size: 12px;
+  color: #6a7085;
+}
+.byReceipt strong {
+  display: block;
+  margin: 6px 0 4px;
+  font-size: clamp(20px, 2.5vw, 26px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.byReceipt span {
+  display: block;
+  font-size: 12px;
+  color: #5b6075;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.byBarTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.byPersonas,
+.byDims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.byPersonas button,
+.byDims button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fbfbfe;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #2c3144;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.byPersonas button.on,
+.byDims button.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.byDims button.on small {
+  color: rgba(255, 255, 255, 0.88);
+}
+.byPersonaCard {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f6f8ff;
+  border: 1px solid #dbe2ff;
+}
+.byPersonaHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.byBadge {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #cfd8fb;
+}
+.byPersonaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 16px;
+}
+.byPersonaGrid p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #353b50;
+  overflow-wrap: anywhere;
+}
+.byStatusRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+.byTimeHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #676d82;
+}
+.byWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.byList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 680px;
+  overflow-y: auto;
+  min-width: 0;
+  padding-right: 2px;
+}
+.byRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+}
+.byRow.active {
+  border-color: var(--primary);
+  background: #f5f7ff;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.byRowTop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.byRowTop b {
+  flex: 1 1 140px;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.byRoundId {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.byMetric {
+  font-size: 12px;
+  color: #62687d;
+  overflow-wrap: anywhere;
+}
+.byPersonaFocus {
+  font-size: 11.5px;
+  padding-top: 3px;
+  border-top: 1px dashed #e6e8f0;
+  overflow-wrap: anywhere;
+}
+.byPersonaFocus.warn {
+  color: #b45309;
+}
+.byPersonaFocus.ok {
+  color: #166534;
+}
+.byPill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.byPill.ready {
+  background: #dcfce7;
+  color: #166534;
+}
+.byPill.attention {
+  background: #fef3c7;
+  color: #92400e;
+}
+.byPill.blocker {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.byDetail {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(14px, 2vw, 20px);
+  background: #fcfcfe;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.byDetailHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.byRoundTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #63687e;
+}
+.byDetailHead h3 {
+  margin: 4px 0 0;
+  font-size: clamp(16px, 2vw, 19px);
+  overflow-wrap: anywhere;
+}
+.byMetaCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.byMetaCards > div {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.byMetaCards small {
+  display: block;
+  font-size: 12px;
+  color: #6a7085;
+}
+.byMetaCards strong {
+  display: block;
+  margin: 5px 0;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.byMetaCards p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #363c52;
+  overflow-wrap: anywhere;
+}
+.byWhy {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  line-height: 1.5;
+  color: #2d3348 !important;
+}
+.byNextBox {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #eef2ff;
+  border: 1px solid #d5dfff;
+}
+.byNextBox p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #31374d;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.byRoundtable h4 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+}
+.byIssues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+.byIssue {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.byIssue.open {
+  border-color: #fcd34d;
+  background: #fffdf5;
+}
+.byIssue.highlight {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.byIssueTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+.byIssueTop span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.okIcon {
+  color: #16a34a;
+  flex-shrink: 0;
+}
+.warnIcon {
+  color: #d97706;
+  flex-shrink: 0;
+}
+.byQuestion {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1f2437;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.byAnswer {
+  margin: 0;
+  font-size: 12px;
+  color: #545a70;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.byTcoDetails summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.byTcoList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.byTcoItem {
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fafbfe;
+}
+.byTcoTop {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+.byTcoItem p {
+  margin: 6px 0;
+  font-size: 12.5px;
+  color: #3a4055;
+  line-height: 1.45;
+}
+.byEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  font-size: 13px;
+  color: #5b6075;
+}
+
+@media (max-width: 960px) {
+  .byWorkspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .byList {
+    max-height: 320px;
+  }
+}
+@media (max-width: 420px) {
+  .byReceipt,
+  .byPersonaGrid,
+  .byMetaCards,
+  .byIssues,
+  .byTcoList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

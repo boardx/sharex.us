@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>免费新品发布文案生成器 · 小红书与 LinkedIn | ShareX</title>
+    <meta
+      name="description"
+      content="独立开发者的中英文产品推广工具。输入产品更新，免注册预览小红书和 LinkedIn 两版草稿，免费复制。创建 ShareX 工作区，追踪每条帖子的点击、线索与成交。"
+    />
+    <link rel="canonical" href="https://sharex.us/zh" />
+    <link rel="icon" href="/mark.svg" />
+    <meta property="og:title" content="一条产品更新，写出两版发布稿 · ShareX" />
+    <meta property="og:description" content="给产品开发者的免费推广工具。先试写，再决定要不要注册。" />
+    <meta property="og:url" content="https://sharex.us/zh" />
+    <link rel="stylesheet" href="/launch.css" />
+    <script defer src="/examples.js"></script>
+    <script defer src="/launch.js"></script>
+  <link rel="alternate" hreflang="en" href="https://sharex.us/en">
+<link rel="alternate" hreflang="zh-CN" href="https://sharex.us/zh">
+<link rel="alternate" hreflang="x-default" href="https://sharex.us/launch">
+</head>
+  <body>
+    <header>
+      <a class="brand" href="/"><img src="/mark.svg" width="32" height="32" alt="" />ShareX</a>
+      <nav><a href="/en">English</a>
+        <a href="/agents">Agent API</a><a href="/?trial=1">方案与价格</a
+        ><a class="workspace" href="/">进入工作台 ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="kicker">免费新品发布文案生成器</div>
+        <h1>一条产品更新，<em>两版发布稿</em></h1>
+        <p>选一个示例，直接修改中文小红书笔记和英文 LinkedIn 帖子。需要私密保存时再注册。</p>
+      </section>
+      <div class="examples" aria-label="发布示例"><span>直接套用</span><button type="button" data-example="studio">AI 工作室</button><button type="button" data-example="saas">软件更新</button><button type="button" data-example="shop">新品上架</button><button type="button" data-example="service">咨询服务</button></div><section class="editor">
+        <form id="brief">
+          <div class="bar">
+            <label for="update">这次更新，用户能做什么了？</label
+            ><button type="button" class="quiet" id="sample">填入示例</button>
+          </div>
+          <textarea
+            id="update"
+            rows="3"
+            required
+            maxlength="700"
+            placeholder="例如，预约页新增自助改期。客户能自己换时间，顾问少了几轮来回确认。"
+          ></textarea>
+          <div class="pair">
+            <label>写给谁<input id="audience" maxlength="120" placeholder="例如，独立顾问" /></label>
+            <label>希望读者做什么<input id="goal" maxlength="100" placeholder="试用自助改期" /></label>
+          </div>
+          <button class="primary" id="generate">生成两版草稿 <span>↗</span></button>
+          <small>免注册 · 无需信用卡 · 不会自动发布</small>
+          <p class="note">
+            只输入可公开的内容。生成时，简报会交给 Cloudflare Workers AI 处理。<a href="/privacy">隐私说明</a>
+          </p>
+        </form>
+        <div class="output" id="preview">
+          <div class="bar"><b id="caption">示例 · 预约工具更新</b><span id="type">草稿预览</span></div>
+          <article>
+            <div class="bar">
+              <h2><i>小</i>小红书</h2>
+              <div><button class="quiet edit" data-edit="xiaohongshu" aria-label="修改小红书草稿">修改</button> <button class="quiet copy" data-key="xiaohongshu">复制</button></div>
+            </div>
+            <p id="xiaohongshu" lang="zh-CN">客户临时要改期，还在聊天框里对时间？
+
+现在打开预约页，选一个合适的新时段就能改。客户自己选，顾问也能少回几轮消息。</p>
+          </article>
+          <article>
+            <div class="bar">
+              <h2><i>in</i>LinkedIn</h2>
+              <div><button class="quiet edit" data-edit="linkedin" aria-label="修改LinkedIn草稿">修改</button> <button class="quiet copy" data-key="linkedin">复制</button></div>
+            </div>
+            <p id="linkedin" lang="en">One change to a booking used to take a whole thread of messages.
+
+Clients can now choose a new time on the booking page. If you run a consulting practice, try it on your next reschedule.</p>
+          </article>
+          <div role="status" id="feedback" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="save">
+        <div>
+          <h2>想知道哪篇帖子带来了试用？</h2>
+          <p>保存草稿，审核后为每条帖子生成专属追踪链接。查看点击量，登记线索和成交。</p>
+          <small>免费试用 7 天 · 个人版每月 39 美元 · 未订阅不会扣费</small>
+        </div>
+        <a class="primary" id="save" rel="nofollow" href="/r/6f98c362-2bfc-4da8-848e-b1e5ca1aa103"
+          >免费创建工作区 →</a
+        >
+      </section>
+      <p id="transfer" role="status"></p>
+      <section class="faq">
+        <h2>第一次发布前</h2>
+        <details>
+          <summary>如何把更新日志写成推广文案？</summary>
+          <p>
+            先写清谁遇到了什么问题，再写新功能让哪一步更简单。最后只保留一个行动，例如预约演示。不要把尚未验证的效果或节省时间写进帖子。
+          </p>
+        </details>
+        <details>
+          <summary>如何判断哪条内容带来了客户？</summary>
+          <p>
+            注册后在草稿中填入产品页，审核并排期。将每条帖子的专属链接放在平台允许的位置。点击由 ShareX
+            计数，试用和成交由你手动登记或通过 <a href="/agents">API 回传</a>。点击量不等于付费人数。
+          </p>
+        </details>
+        <details>
+          <summary>免费试用结束后会扣费吗？</summary>
+          <p>免费试用 7 天，无需银行卡，到期不会自动扣款。Solo 每月 $39，Team 每月 $199。试用和两个套餐都包含 <a href="/agents">Agent MCP 与 API</a>。如需为多个客户集成，可提交 <a href="/?support=1&amp;platform=1&amp;lang=zh">Platform 企业询价</a>。月付订阅经你确认付款后才生效，之后自动续订，直至取消。</p>
+        </details>
+        <details>
+          <summary>文案会直接发到账号吗？</summary>
+          <p>
+            不会。无需连接账号即可保存草稿，订阅也不会自动获得平台发布权限。小红书和 LinkedIn 公司主页需复制后手动发布。LinkedIn 个人主页公开文字帖需连接已授权账号并审核排期。
+          </p>
+          <p>
+            微信公众号需另建文章，配置有草稿及发布权限的账号和永久封面素材 ID，提交后请到公众号后台核对结果。不支持个人微信聊天和朋友圈直发。AI
+            不可用时，页面会标明使用了原文模板，可能需要自行翻译。
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <a href="/">ShareX GTM Agent</a><a href="/terms">服务条款</a><a href="/privacy">隐私说明</a
+      ><a href="/?support=1">联系支持</a>
+    </footer>
+  </body>
+</html>

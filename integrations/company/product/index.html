@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ShareX · Launch planner</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell bar">
+        <div class="brand">
+          <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#6249ED" />
+            <path d="M10 21 27 11M10 21l16 8" stroke="#fff" stroke-width="3" />
+            <g fill="white">
+              <circle cx="10.8" cy="20.8" r="4.4" />
+              <circle cx="26.6" cy="29" r="4.4" />
+              <path
+                d="M26.8 3.7c1.1 5.7 2.7 7.2 8.1 8.2-5.4 1-7 2.6-8.1 8.1-1-5.5-2.4-7.1-8.1-8.1 5.7-1 7.1-2.4 8.1-8.2Z"
+              />
+            </g></svg
+          >ShareX<span data-i="product">Launch planner</span>
+        </div>
+        <div class="language" aria-label="Language">
+          <button id="en" lang="en" aria-pressed="true">EN</button
+          ><button id="zh" lang="zh" aria-pressed="false">中文</button>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="hero">
+        <div class="eyebrow"><span class="dot"></span><span data-i="scope"></span></div>
+        <h1 data-i="title"></h1>
+        <p data-i="subtitle"></p>
+      </section>
+      <div class="columns">
+        <form id="briefForm" class="panel" method="post" action="./plan" autocomplete="off">
+          <div class="bar">
+            <h2 data-i="briefTitle"></h2>
+            <button type="button" id="sample" data-i="sample"></button>
+          </div>
+          <label for="url" data-i="url"></label>
+          <input
+            type="url"
+            id="url"
+            placeholder="https://example.com"
+            maxlength="254"
+            required
+            spellcheck="false"
+          />
+          <label for="brief" data-i="brief"></label>
+          <textarea
+            id="brief"
+            minlength="8"
+            maxlength="600"
+            rows="4"
+            required
+            aria-describedby="privacy"
+          ></textarea>
+          <label for="goal" data-i="goal"></label>
+          <input type="text" id="goal" maxlength="120" minlength="2" required />
+          <fieldset>
+            <legend data-i="channels"></legend>
+            <div class="choices">
+              <label><input type="checkbox" value="website" checked /><span data-i="website"></span></label>
+              <label><input type="checkbox" value="linkedin" /><span>LinkedIn</span></label>
+              <label><input type="checkbox" value="wechat" /><span data-i="wechat"></span></label>
+              <label><input type="checkbox" value="xiaohongshu" /><span data-i="xiaohongshu"></span></label>
+            </div>
+          </fieldset>
+          <p class="note" id="privacy" data-i="privacy"></p>
+          <p role="alert" id="error" hidden></p>
+          <button class="primary" type="submit" id="generate" disabled>
+            <span data-i="go"></span><span aria-hidden="true">→</span>
+          </button>
+          <button class="reset" type="button" id="clear" data-i="clear"></button>
+        </form>
+        <section class="panel stage" id="stage" tabindex="-1" aria-live="polite">
+          <div id="empty">
+            <div class="visual">
+              <svg viewBox="0 0 520 210" aria-hidden="true">
+                <g fill="none" stroke="#b5aaf8" stroke-width="1.5">
+                  <path
+                    d="M70 105H165C224 105 201 40 260 40H448M165 105H448M165 105C224 105 201 170 260 170H448"
+                  />
+                  <path d="M75 83v44M53 105h44" stroke="#5946e8" stroke-width="2" />
+                </g>
+                <g stroke="#674ff5" stroke-width="2" fill="#fff">
+                  <circle cx="75" cy="105" r="29" />
+                  <circle cx="170" cy="105" r="4" />
+                  <circle cx="275" cy="40" r="7" />
+                  <circle cx="337" cy="105" r="7" />
+                  <circle cx="300" cy="170" r="7" />
+                </g>
+                <path d="M75 85Q76 104 95 105Q76 106 75 125Q74 106 55 105Q74 104 75 85" fill="#664cf4" />
+                <g stroke="#fff" stroke-width="4">
+                  <circle cx="441" cy="40" r="18" fill="#7057fa" />
+                  <circle cx="441" cy="105" r="18" fill="#353153" />
+                  <circle cx="441" cy="170" r="18" fill="#167f74" />
+                </g>
+                <path
+                  d="M434 40h14m-7-7v14m-7 58h14m-14-5h14m-14 10h14m-14 60 5 5 9-10"
+                  fill="none"
+                  stroke="white"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <div class="intro">
+              <h2 data-i="inside"></h2>
+              <ol>
+                <li>
+                  <b data-i="strategy"></b>
+                  <p data-i="strategyDesc"></p>
+                </li>
+                <li>
+                  <b data-i="drafts"></b>
+                  <p data-i="draftsDesc"></p>
+                </li>
+                <li>
+                  <b data-i="calendar"></b>
+                  <p data-i="calendarDesc"></p>
+                </li>
+                <li>
+                  <b data-i="measure"></b>
+                  <p data-i="measureDesc"></p>
+                </li>
+              </ol>
+            </div>
+          </div>
+          <div id="ready" hidden>
+            <div class="bar outputHead">
+              <div>
+                <div class="eyebrow" data-i="private"></div>
+                <h2 id="site"></h2>
+              </div>
+              <button id="download" data-i="download"></button>
+            </div>
+            <p id="objective"></p>
+            <p id="exportNote" class="note" role="status" data-i="exportNote"></p>
+            <nav id="sections">
+              <button data-view="strategy" data-i="strategy"></button
+              ><button data-view="drafts" data-i="drafts"></button
+              ><button data-view="calendar" data-i="calendar"></button
+              ><button data-view="measure" data-i="measure"></button>
+            </nav>
+            <div id="content"></div>
+            <p class="note" id="notice"></p>
+            <details id="quote">
+              <summary data-i="quoteTitle"></summary>
+              <p data-i="quoteScope"></p>
+              <div class="quoteInputs">
+                <label for="volume" data-i="volume"></label>
+                <input
+                  type="number"
+                  id="volume"
+                  min="0"
+                  step="1"
+                  value="5"
+                  inputmode="numeric"
+                  autocomplete="off"
+                />
+                <label class="apiChoice"
+                  ><input type="checkbox" id="apiNeed" autocomplete="off" /><span data-i="apiNeed"></span
+                ></label>
+              </div>
+              <output id="quoteAnswer" for="volume apiNeed" aria-live="polite"></output>
+              <dl id="tiers"></dl>
+              <p data-i="trialRules"></p>
+              <h3 data-i="nextStep"></h3>
+              <p id="nextAdvice"></p>
+              <h3 data-i="faq"></h3>
+              <details>
+                <summary data-i="howPaid"></summary>
+                <p data-i="terms"></p>
+              </details>
+              <details>
+                <summary data-i="permission"></summary>
+                <p data-i="delivery"></p>
+              </details>
+              <details>
+                <summary data-i="marketing"></summary>
+                <p data-i="unsubscribe"></p>
+              </details>
+            </details>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

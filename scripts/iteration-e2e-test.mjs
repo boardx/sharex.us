@@ -43,10 +43,14 @@ try {
   await btn('落地页归因向导').click()
   await p.locator('.sxSnippet').first().waitFor()
 
-  // 5. Annual Prepay toggle + ROI Deal Payback Estimator on Pricing.
+  // 5. Monthly subscriptions and a separate Platform inquiry.
   await btn('方案与价格').click()
-  await btn('按年预付 · 省 2 个月').click()
-  await p.getByText('$1,990', { exact: false }).first().waitFor()
+  await p.getByText('$199', { exact: true }).waitFor()
+  await p.getByText('$39', { exact: true }).waitFor()
+  assert.equal(await p.locator('.plans .btn.primary').count(), 2)
+  await btn('联系询价').click()
+  await p.getByRole('dialog', { name: 'Platform 企业询价' }).waitFor()
+  await btn('关闭').click()
   await p.locator('.roiInput input').fill('2500')
   await p.getByText('按客单价 $2,500 估算', { exact: false }).first().waitFor()
 
@@ -95,7 +99,7 @@ try {
 
   assert.deepEqual(errors, [])
   console.log(
-    '100-round E2E verification passed: ICP switcher, playbooks, A/B angles, drafts filter, CSV export, clone-iterate, attribution wizard, annual pricing, ROI calculator, shortcuts, key backup download, profile edit, data export, 320px mobile.',
+    '100-round E2E verification passed: ICP switcher, playbooks, A/B angles, drafts filter, CSV export, clone-iterate, attribution wizard, monthly pricing, Platform inquiry, ROI calculator, shortcuts, key backup download, profile edit, data export, 320px mobile.',
   )
 } finally {
   await browser.close()

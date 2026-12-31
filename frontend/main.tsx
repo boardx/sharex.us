@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  UsersRound,
   BookOpen,
   CodeXml,
   BadgeDollarSign,
@@ -30,6 +31,7 @@ import {
   Download,
   Sliders,
   Repeat2,
+  ClipboardList,
 } from 'lucide-react'
 import { getChannel } from '../src/channels'
 import type { Brief } from '../src/offline'
@@ -45,10 +47,14 @@ import { KeyManager, Outcomes, Pricing, Pulse } from './Gtm'
 import { ChannelPage } from './Extras'
 import { samplePosts } from './sample'
 import './style.css'
+const TeamBoard = lazy(() => import('./Team'))
+const BuyerBoard = lazy(() => import('./Buyer'))
 const nav = [
   ['calendar', '发布日历', CalendarDays],
   ['drafts', '草稿箱', FilePenLine],
   ['agent', 'GTM 助手', WandSparkles],
+  ['team', '增长团队', UsersRound],
+  ['buyer', '买家体检', ClipboardList],
   ['analytics', '效果追踪', ChartNoAxesCombined],
   ['channels', '渠道管理', Link2],
   ['keys', 'Agent API', CodeXml],
@@ -56,16 +62,7 @@ const nav = [
 ] as const
 type Page = (typeof nav)[number][0]
 type Panel =
-  | 'compose'
-  | 'routine'
-  | 'account'
-  | 'profile'
-  | 'access'
-  | 'support'
-  | 'detail'
-  | 'inbox'
-  | 'help'
-  | ''
+  'compose' | 'routine' | 'account' | 'profile' | 'access' | 'support' | 'platform' | 'detail' | 'inbox' | 'help' | ''
 const storage = 'sharex-demo-v1'
 const personaStorage = 'sharex-persona-v1'
 const guest: State = { workspace: null, posts: [], connections: [], routine: null }
@@ -108,17 +105,22 @@ function notify(text: string) {
 }
 function App() {
   const [demoPersona, setDemoPersona] = useState<PersonaId>(storedPersona)
-  const [plan, pickPlan] = useState(() => getPersona(storedPersona()).plan)
+  const [plan, pickPlan] = useState<'Solo' | 'Team'>('Solo')
   const [page, setPage] = useState<Page>(() =>
     new URLSearchParams(location.search).get('trial') === '1' ||
     new URLSearchParams(location.search).has('billing')
       ? 'pricing'
-      : 'calendar',
+      : new URLSearchParams(location.search).get('team') === '1'
+        ? 'team'
+        : new URLSearchParams(location.search).get('buyer') === '1'
+          ? 'buyer'
+          : 'calendar',
   )
   const [state, setState] = useState<State>(() => demoData(storedPersona()))
-  const [panel, show] = useState<Panel>(() =>
-    new URLSearchParams(location.search).get('support') === '1' ? 'support' : '',
-  )
+  const [panel, show] = useState<Panel>(() => {
+    const params = new URLSearchParams(location.search)
+    return params.get('support') === '1' ? (params.get('platform') === '1' ? 'platform' : 'support') : ''
+  })
   const [hideStarter, setHideStarter] = useState(false)
   const [hydrated, hydrate] = useState(false)
   const started = useRef(false)
@@ -152,7 +154,6 @@ function App() {
 
   function switchPersona(next: PersonaId) {
     setDemoPersona(next)
-    pickPlan(getPersona(next).plan)
     try {
       localStorage.setItem(personaStorage, next)
     } catch {
@@ -216,6 +217,23 @@ function App() {
     return () => window.removeEventListener('keydown', onKey)
   })
   function go(p: Page) {
+    const url = new URL(location.href)
+    if (p === 'team' || url.searchParams.has('team')) {
+      if (p === 'team') {
+        url.searchParams.set('team', '1')
+        for (const query of ['buyer', 'trial', 'start', 'support', 'platform', 'billing'])
+          url.searchParams.delete(query)
+      } else url.searchParams.delete('team')
+      history.replaceState(history.state, '', url)
+    }
+    if (p === 'buyer' || url.searchParams.has('buyer')) {
+      if (p === 'buyer') {
+        url.searchParams.set('buyer', '1')
+        for (const query of ['team', 'trial', 'start', 'support', 'platform', 'billing'])
+          url.searchParams.delete(query)
+      } else url.searchParams.delete('buyer')
+      history.replaceState(history.state, '', url)
+    }
     setPage(p)
     setChannel('')
     if (innerWidth <= 1100) toggle(false)
@@ -244,7 +262,8 @@ function App() {
       destination: source.destination || '',
       channels: [source.channel],
       tone: '专业简洁',
-      brand: (state.profile?.brand ? state.profile.brand + '｜' : '') + '保持同一落地页，换一个开场角度做对比测试',
+      brand:
+        (state.profile?.brand ? state.profile.brand + '｜' : '') + '保持同一落地页，换一个开场角度做对比测试',
     })
   }
   function exportWorkspace() {
@@ -431,6 +450,15 @@ function App() {
           </button>
           <div className="divider" />
           <h1>{nav.find(([id]) => id === page)?.[1]}</h1>
+          <a
+            href={
+              '/?' +
+              new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), lang: 'en' })
+            }
+            style={{ color: '#5843c5', fontSize: 13 }}
+          >
+            EN
+          </a>
           <div className="rightButtons">
             <button className="icon bell" aria-label="通知" onClick={() => show('inbox')}>
               <Bell size={19} />
@@ -469,6 +497,9 @@ function App() {
               <div className="startBarMain">
                 <strong>把你的产品带到第一个客户面前</strong>
                 <p>{currentPersona.summary}</p>
+                <a className="siteTry" href="/launch">
+                  免费试写小红书和 LinkedIn 发布稿 ↗
+                </a>
                 <div className="personaBar" role="group" aria-label="切换客户画像演示">
                   {personas.map((item) => (
                     <button
@@ -484,10 +515,7 @@ function App() {
               </div>
               <button
                 className="btn primary"
-                onClick={() => {
-                  pickPlan(currentPersona.plan)
-                  show('access')
-                }}
+                onClick={() => show('access')}
               >
                 免费试用 7 天 <ChevronRight size={16} />
               </button>
@@ -541,6 +569,72 @@ function App() {
               open={open}
             />
           )}
+          {page === 'team' && hydrated && (
+            <Suspense fallback={<p>正在载入增长团队…</p>}>
+              <TeamBoard
+                key={state.workspace?.id ?? demoPersona}
+                state={state}
+                demoId={demoPersona}
+                refresh={refresh}
+                act={(action, t) => {
+                  if (action === 'signup') return isDemo ? show('access') : go('pricing')
+                  if (action === 'support' || action === 'routine') return show(action)
+                  if (action === 'tracking') return go('analytics')
+                  if (action === 'billing') return go('pricing')
+                  if (action === 'post') {
+                    const p = state.posts.find((p) => p.id === t?.postId)
+                    if (p) return open(p)
+                    reload()
+                    return toast('帖子状态已变更，请刷新后再试')
+                  }
+                  if (action === 'compose') {
+                    const reference = state.posts.find((p) => p.id === t?.postId)
+                    const profile = state.profile ?? (isDemo ? currentPersona : undefined)
+                    const instruction = t?.draft || t?.next || ''
+                    return create(undefined, undefined, {
+                      prompt: (reference?.content || profile?.prompt || rule?.brief.prompt || '').slice(
+                        0,
+                        2400,
+                      ),
+                      audience: profile?.audience ?? rule?.brief.audience,
+                      goal: profile?.goal ?? rule?.brief.goal,
+                      destination: reference?.destination ?? profile?.destination ?? rule?.brief.destination,
+                      channels: reference
+                        ? [reference.channel]
+                        : isDemo
+                          ? currentPersona.channels
+                          : undefined,
+                      campaign: reference?.campaign || t?.title,
+                      brand: [instruction, profile?.brand].filter(Boolean).join(' · ').slice(0, 500),
+                    })
+                  }
+                  go(action)
+                }}
+              />
+            </Suspense>
+          )}
+          {page === 'buyer' && hydrated && (
+            <Suspense fallback={<p>正在载入买家视角体检…</p>}>
+              <BuyerBoard
+                key={state.workspace?.id ?? demoPersona}
+                state={state}
+                act={(action, check) => {
+                  if (action === 'signup') return isDemo ? show('access') : go('pricing')
+                  if (action === 'support' || action === 'routine' || action === 'profile') return show(action)
+                  if (action === 'tracking') return go('analytics')
+                  if (action === 'billing') return go('pricing')
+                  if (action === 'post') {
+                    const p = state.posts.find((x) => x.id === check?.postId)
+                    if (p) return open(p)
+                    reload()
+                    return toast('帖子状态已变更，请刷新后再试')
+                  }
+                  if (action === 'compose') return create()
+                  go(action)
+                }}
+              />
+            </Suspense>
+          )}
           {page === 'drafts' && <Rows posts={drafts} open={open} create={create} filterable />}
           {page === 'channels' && <ChannelPage state={state} refresh={refresh} login={login} toast={toast} />}
           {page === 'analytics' && (
@@ -560,10 +654,11 @@ function App() {
               key={state.workspace?.id ?? 'guest'}
               state={state}
               support={() => show('support')}
+              inquire={() => show('platform')}
               refresh={refresh}
               login={login}
               apply={(id) => {
-                pickPlan(id as typeof plan)
+                pickPlan(id)
                 show('access')
               }}
             />
@@ -644,9 +739,9 @@ function App() {
                 <article>
                   <CodeXml />
                   <h3>连接你的 Agent</h3>
-                  <p>分别授权起草、回传转化或读取报告。你保留每一篇内容的发布决定权。</p>
+                  <p>用 MCP 或 API 连接自己的 Agent。按用途授权起草、回传或读取报告，由你审核后发布。</p>
                   <button className="btn" onClick={() => go('keys')}>
-                    管理 API
+                    管理 MCP 和 API
                   </button>
                 </article>
               </div>
@@ -670,7 +765,7 @@ function App() {
               <button className="textBtn" onClick={() => go('pricing')}>
                 {state.billing?.status === 'trial'
                   ? '试用中 · 选择订阅'
-                  : state.billing?.plan || '方案与订阅'}
+                  : state.billing?.plan === 'Agent' ? '旧版订阅' : state.billing?.plan || '方案与订阅'}
               </button>
             </>
           )}
@@ -809,7 +904,13 @@ function App() {
             </label>
             <label>
               核心产品与卖点简报
-              <textarea name="prompt" required maxLength={1800} rows={3} defaultValue={state.profile.prompt} />
+              <textarea
+                name="prompt"
+                required
+                maxLength={1800}
+                rows={3}
+                defaultValue={state.profile.prompt}
+              />
             </label>
             <div className="line two">
               <label>
@@ -856,20 +957,23 @@ function App() {
           initialPlan={plan}
           initialPersona={demoPersona}
           close={close}
-          registered={async () => {
+          registered={async (workspaceId, connectAgent) => {
             const latest = await api<State>('/api/state')
-            if (!latest.workspace || !latest.profile) throw Error('会话无效，请使用密钥重新登录')
+            if (!latest.workspace || latest.workspace.id !== workspaceId || !latest.profile)
+              throw Error('会话无效，请使用密钥重新登录')
             generation.current++
             setState(latest)
             setHideStarter(false)
             setKey((k) => k + 1)
             setDate(new Date())
             history.replaceState(null, '', '/')
-            go('calendar')
+            go(connectAgent ? 'keys' : latest.posts.some((p) => p.status === 'draft') ? 'drafts' : 'calendar')
           }}
         />
       )}
-      {panel === 'support' && <Support guest={isDemo} close={close} />}
+      {(panel === 'support' || panel === 'platform') && (
+        <Support guest={isDemo} close={close} platform={panel === 'platform'} />
+      )}
       {panel === 'inbox' && (
         <Modal title="待处理通知" close={close}>
           <div className="stack">
@@ -906,7 +1010,8 @@ function App() {
             </p>
             <b>4　记录转化与快捷键</b>
             <p>
-              填写活动名和 HTTPS 落地页即可附上专属链接并统计点击。在非输入框状态下按 <code>N</code> 新建帖子、
+              填写活动名和 HTTPS 落地页即可附上专属链接并统计点击。在非输入框状态下按 <code>N</code>{' '}
+              新建帖子、
               <code>D</code> 打开草稿箱、<code>A</code> 查看效果追踪、<code>?</code> 打开本帮助。
             </p>
             <button className="btn" onClick={() => go('channels')}>

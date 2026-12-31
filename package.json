@@ -1,21 +1,32 @@
 {
   "name": "sharex-studio",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.4.1",
   "type": "module",
   "scripts": {
     "build": "vite build",
     "types": "wrangler types",
     "check": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
-    "test": "node --import tsx --test test/*.test.ts && node --import tsx scripts/api-test.mjs",
+    "test": "node --import tsx --test test/*.test.ts scripts/subscription-journey.mjs && node --import tsx scripts/api-test.mjs",
     "dev": "npm run build && wrangler d1 migrations apply DB --local && node scripts/setup.mjs local && wrangler dev -c wrangler.local.json --local --test-scheduled",
     "dry-run": "npm run build && wrangler deploy --dry-run",
     "deploy": "npm run build && wrangler deploy",
     "model": "node scripts/revenue.mjs",
     "audit": "node --import tsx scripts/audit-100.mjs",
+    "acquisition": "node scripts/acquisition.mjs",
     "metrics": "node scripts/metrics.mjs",
     "health": "node scripts/health.mjs",
-    "browser": "node scripts/browser-test.mjs"
+    "browser": "node scripts/browser-test.mjs",
+    "onboarding": "node scripts/signup-test.mjs",
+    "billing:journey": "node --import tsx --test scripts/subscription-journey.mjs",
+    "billing:browser": "npm run build && node --import tsx scripts/billing-browser.mjs",
+    "billing:check": "node scripts/billing-check.mjs",
+    "audit:team": "node --import tsx scripts/audit-team.mjs",
+    "audit:buyer": "node --import tsx scripts/audit-buyer-100.mjs",
+    "e2e:buyer": "npm run build && node --import tsx scripts/e2e-buyer-suite.mjs --phase=final",
+    "team:browser": "node scripts/team-test.mjs",
+    "growth": "node scripts/growth.mjs",
+    "team:report": "node --import tsx scripts/team-report.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
@@ -31,6 +42,7 @@
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
+    "postal-mime": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "simple-icons": "^16.41.0",

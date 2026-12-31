@@ -9,7 +9,7 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react'
-import { channels, type Channel } from '../src/channels'
+import { channels, validateCredentials, type Channel } from '../src/channels'
 import type { State, Status } from '../src/shared'
 import { Platform, Modal, api } from './ui'
 import './extras.css'
@@ -60,7 +60,15 @@ function ConnectionForm({
     setBusy(true)
     try {
       if (disconnect) await api('/api/disconnect', { channel: channel.id })
-      else await api('/api/connect', { channel: channel.id, credentials, label })
+      else {
+        if (['linkedin', 'wechat'].includes(channel.id) && form.get('permission') !== 'ready') throw Error('权限未确认，请先使用手动发布')
+        validateCredentials(channel.id, credentials)
+        const cutoff = String(form.get('expiresAt') ?? '')
+        const expiresAt = cutoff ? Date.parse(cutoff) : undefined
+        if (expiresAt !== undefined && (!Number.isFinite(expiresAt) || expiresAt <= Date.now()))
+          throw Error('请填写未来的到期时间，或留空')
+        await api('/api/connect', { channel: channel.id, credentials, label, expiresAt })
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '操作失败，请稍后重试')
       setBusy(false)
@@ -106,6 +114,12 @@ function ConnectionForm({
           <p>仅移除此工作区中的连接。如需撤销平台授权，请同时前往平台后台操作。</p>
         ) : (
           <>
+            {channel.id === 'linkedin' && (
+              <p>仅支持个人主页公开文字帖。请通过 LinkedIn 应用授权 w_member_social，填写同一成员的个人 URN 和访问令牌。公司主页请手动发布。</p>
+            )}
+            {channel.id === 'wecom' && (
+              <p>仅向群机器人所在的企业微信群发送文字。请核对目标群，不支持个人微信、朋友圈或视频号直发。</p>
+            )}
             {channel.id === 'wechat' && (
               <p>
                 需已认证且有草稿和发布权限的公众号。首行标题不超过 32
@@ -137,6 +151,32 @@ function ConnectionForm({
                 />
               </label>
             ))}
+            {['wechat', 'linkedin'].includes(channel.id) && (
+              <>
+                <details>
+                  <summary>首次授权与手动发布</summary>
+                  <p>{channel.id === 'linkedin'
+                    ? '在获准的 LinkedIn 应用内通过 OAuth 授权本人账号。确认个人主页与发帖范围一致，再手动配置。'
+                    : '请由公众号管理员核对草稿与发布接口权限，并从自己的服务端获取接口令牌。'}</p>
+                  <details>
+                    <summary>权限不足或不确定怎么办？</summary>
+                    <p>{channel.id === 'linkedin' ? '请应用管理员核对个人发帖权限 w_member_social。' : '请公众号管理员分别核对草稿和发布权限。'}暂时可取消连接，保留草稿并选择手动发布。</p>
+                  </details>
+                  <p>暂不提供一键授权或自动续期。没有令牌可取消连接，在排期时选择手动发布。请勿粘贴浏览器 Cookie 或应用密钥。</p>
+                </details>
+                <label>平台发帖权限
+                  <select name="permission" defaultValue="check">
+                    <option value="check">核对权限</option>
+                    <option value="missing">没有权限或不确定</option>
+                    <option value="ready">已获授权</option>
+                  </select>
+                </label>
+                <label>授权截止时间（可选，本机时区）
+                  <input type="datetime-local" name="expiresAt" />
+                </label>
+                <small>截止后停止新发送。留空时无法提前判断令牌是否过期。更新连接后需重新审核原排期。</small>
+              </>
+            )}
             <div className="ex-note">
               <ShieldCheck size={17} />
               <span>

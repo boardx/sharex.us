@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ShareX GTM Agent API",
-    "version": "1.0.0",
-    "description": "在 ShareX 工作区的 Agent API 中按用途创建 Bearer 密钥。仅服务端使用。每个接口的 x-required-scope 标明所需权限。Agent 只可生成文案、新建草稿、回传转化或读取报告。审核和发布由工作区编辑完成。请求字段长度以 JavaScript 字符串长度计，渠道字数上限另以 Unicode 码点计。"
+    "version": "1.1.0",
+    "description": "7 天试用、Solo（每月 39 美元）、Team（每月 199 美元）均含 Agent API 和 MCP，Platform 提供企业询价。在 ShareX 工作区的 Agent API 中按用途创建 Bearer 密钥。仅服务端使用。每个接口的 x-required-scope 标明所需权限。Agent 只可生成文案、新建草稿、回传转化或读取报告。审核和发布由工作区编辑完成。请求字段长度以 JavaScript 字符串长度计，渠道字数上限另以 Unicode 码点计。"
   },
   "servers": [
     {
@@ -91,6 +91,9 @@
           "401": {
             "$ref": "#/components/responses/Status401"
           },
+          "402": {
+            "$ref": "#/components/responses/Status402"
+          },
           "403": {
             "$ref": "#/components/responses/Status403"
           },
@@ -106,7 +109,8 @@
           "default": {
             "$ref": "#/components/responses/Unexpected"
           }
-        }
+        },
+        "x-mcp-tool": "generate_drafts"
       }
     },
     "/api/posts": {
@@ -161,6 +165,9 @@
           "401": {
             "$ref": "#/components/responses/Status401"
           },
+          "402": {
+            "$ref": "#/components/responses/Status402"
+          },
           "403": {
             "$ref": "#/components/responses/Status403"
           },
@@ -179,7 +186,8 @@
           "default": {
             "$ref": "#/components/responses/Unexpected"
           }
-        }
+        },
+        "x-mcp-tool": "submit_drafts"
       }
     },
     "/api/events": {
@@ -228,6 +236,9 @@
           "401": {
             "$ref": "#/components/responses/Status401"
           },
+          "402": {
+            "$ref": "#/components/responses/Status402"
+          },
           "403": {
             "$ref": "#/components/responses/Status403"
           },
@@ -249,7 +260,8 @@
           "default": {
             "$ref": "#/components/responses/Unexpected"
           }
-        }
+        },
+        "x-mcp-tool": "record_conversion"
       }
     },
     "/api/report": {
@@ -316,8 +328,14 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
           "401": {
             "$ref": "#/components/responses/Status401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Status402"
           },
           "403": {
             "$ref": "#/components/responses/Status403"
@@ -328,7 +346,8 @@
           "default": {
             "$ref": "#/components/responses/Unexpected"
           }
-        }
+        },
+        "x-mcp-tool": "get_report"
       }
     }
   },
@@ -814,6 +833,16 @@
           }
         }
       },
+      "Status402": {
+        "description": "工作区试用或订阅已失效，受限密钥暂停读写。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "Status403": {
         "description": "密钥权限不足或跨站请求被拒绝。",
         "content": {
@@ -885,5 +914,12 @@
         }
       }
     }
+  },
+  "x-mcp": {
+    "url": "https://sharex.us/mcp",
+    "transport": "streamable-http",
+    "securityScheme": "AgentKey",
+    "docs": "https://sharex.us/agents#mcp",
+    "description": "每条连接使用一把 sxa_ 受限密钥。根据权限使用 tools/list 发现工具。submit_drafts 仅接受 items，可省略 due，默认使用当前时间。不要传 approved、edit 或 connection。"
   }
 }

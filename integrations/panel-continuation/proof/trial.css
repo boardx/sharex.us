@@ -1,0 +1,29 @@
+#practice{background:#fff;scroll-margin-top:12px}
+#practice summary{font-size:19px;letter-spacing:-.025em}
+#timeJump,#timeNext{background:#593cce;color:white;border-color:#593cce}
+#timeLab{padding-top:14px;font-variant-numeric:tabular-nums}
+#timeLab .labBrief{padding:19px 20px;background:#f4f2ff;border-radius:12px}
+#timeLab .labBrief b{font-size:11px;color:#6040c6;letter-spacing:.07em}
+#timeLab h2{margin:3px 0 0;font-size:clamp(18px,3vw,25px);line-height:1.2;letter-spacing:-.025em}
+#timeLab .labBrief p{margin:7px 0 0}
+#timeLab .labStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:15px}
+#timeLab .labStats div{padding:12px 15px;border:1px solid #e2e1ec;border-radius:12px;font-size:14px}
+#timeLab .labStats strong{display:block;font-size:22px;letter-spacing:-.03em;line-height:1.35}
+#timeLab .labStats small{color:#605e76;display:block}
+#timeLab .labStats div:last-child{background:#f2fbf9;color:#136452;border-color:#bfe4dd}
+#timeLab fieldset{display:flex;flex-wrap:wrap;gap:8px 17px;border:0;padding:0;margin:10px 0 14px}
+#timeLab legend{font-weight:650;padding:0 0 7px}
+#timeLab label{font-size:14px}
+#timeLab textarea{display:block;padding:14px 16px;font:inherit;width:100%;margin-bottom:12px;border:1px solid #d2cfee;border-radius:10px;resize:vertical}
+#timeLab textarea[readonly]{background:#f7f8fb}
+#timeClock{margin-left:auto;font-size:14px;color:#593cce}
+#timeLab input{accent-color:#593cce;vertical-align:middle;width:17px;height:17px}
+@media(max-width:670px){
+ #practice{padding:13px}
+ #timeLab .labStats{grid-template-columns:1fr 1fr;gap:8px}
+ #timeLab .labStats div{padding:10px;font-size:13px}
+ #timeLab .labStats div:last-child{grid-column:1/-1}
+ #timeLab .labBrief{padding:13px}
+ #timeLab .labStats strong{font-size:18px}
+ #timeLab button{min-height:42px}
+}

@@ -1,13 +1,9 @@
-import type { Plan } from './shared'
-
 export type PersonaId = 'saas' | 'consulting' | 'crossborder' | 'agent'
 
 export type Persona = {
   id: PersonaId
   name: string
   workspaceName: string
-  plan: Plan
-  acvUsd: number
   summary: string
   audience: string
   goal: string
@@ -21,7 +17,6 @@ export type Playbook = {
   id: string
   title: string
   persona: PersonaId
-  plan: Plan
   campaign: string
   audience: string
   goal: string
@@ -44,13 +39,10 @@ export const personas: Persona[] = [
     id: 'saas',
     name: '独立 SaaS 创始人',
     workspaceName: 'PulseFlow SaaS',
-    plan: 'Solo',
-    acvUsd: 468,
     summary: '一人或小微产品团队，用中英文多渠道发版与痛点帖获取免卡试用用户。',
     audience: '缺少专职运营的独立开发者与小型 SaaS 创始人',
     goal: '开通 7 天免卡试用',
-    prompt:
-      '我们上线了自动化客户跟进面板，把散落在表单和邮件里的试用线索汇总成每日待办，配置只需 5 分钟。',
+    prompt: '我们上线了自动化客户跟进面板，把散落在表单和邮件里的试用线索汇总成每日待办，配置只需 5 分钟。',
     brand: '直接说明具体省时场景，避免夸张形容词，不虚构客户数字',
     destination: 'https://example.com/start',
     channels: ['x', 'linkedin', 'xiaohongshu', 'reddit'],
@@ -59,8 +51,6 @@ export const personas: Persona[] = [
     id: 'consulting',
     name: 'B2B 咨询与服务团队',
     workspaceName: 'NorthStar B2B 增长咨询',
-    plan: 'Team',
-    acvUsd: 2388,
     summary: '有顾问或销售跟进的专业服务团队，按活动对比各渠道带来的有效预约与签约额。',
     audience: '年营收 200 万至 2000 万美元的 B2B 企业市场与销售负责人',
     goal: '预约 20 分钟诊断演示',
@@ -74,8 +64,6 @@ export const personas: Persona[] = [
     id: 'crossborder',
     name: '双语出海品牌团队',
     workspaceName: ' AeroCraft 出海工作室',
-    plan: 'Team',
-    acvUsd: 2388,
     summary: '同步运营国内与海外社媒矩阵，追踪每次新品活动在不同市场的点击、询盘和订单。',
     audience: '关注轻量化办公与差旅效率的海内外远程工作者',
     goal: '领取首发体验名额并下单',
@@ -89,9 +77,7 @@ export const personas: Persona[] = [
     id: 'agent',
     name: 'AI Agent 与系统集成商',
     workspaceName: 'RelayAgent 自动化平台',
-    plan: 'Agent',
-    acvUsd: 5988,
-    summary: '用受限 API 将内容起草、人工审核、CRM 转化回传和 ROI 报表嵌入自有 Agent 工作流。',
+    summary: '用 MCP 或 API 连接自己的 Agent，提交待审稿、查询成效，由业务系统回传核实过的转化。',
     audience: '构建营销或销售自动化产品的 AI 工程师与技术负责人',
     goal: '阅读 API 文档并申请集成评测',
     prompt:
@@ -107,7 +93,6 @@ export const playbooks: Playbook[] = [
     id: 'demo-booking',
     title: '痛点切入 · 预约 20 分钟演示',
     persona: 'consulting',
-    plan: 'Team',
     campaign: 'Q1-诊断预约实验',
     audience: '需要提升线索转化率的 B2B 业务与销售负责人',
     goal: '预约 20 分钟产品或方案演示',
@@ -122,7 +107,6 @@ export const playbooks: Playbook[] = [
     id: 'indie-launch',
     title: '独立产品首发 · 免卡试用获客',
     persona: 'saas',
-    plan: 'Solo',
     campaign: '产品首发免卡试用',
     audience: '独立开发者、顾问与一人公司创始人',
     goal: '注册并开始 7 天免费试用',
@@ -137,7 +121,6 @@ export const playbooks: Playbook[] = [
     id: 'case-study',
     title: '流程复盘拆解 · 前后对比获客',
     persona: 'consulting',
-    plan: 'Team',
     campaign: '工作流复盘拆解',
     audience: '正在优化获客流程的中小企业运营与市场主管',
     goal: '下载复盘清单并提交咨询表单',
@@ -152,7 +135,6 @@ export const playbooks: Playbook[] = [
     id: 'cross-border',
     title: '双语同步上新 · 海内外双市场测款',
     persona: 'crossborder',
-    plan: 'Team',
     campaign: '双语新品测款',
     audience: '关注实用设计与效率工具的国内外早期买家',
     goal: '访问新品页完成预订或留资',
@@ -167,7 +149,6 @@ export const playbooks: Playbook[] = [
     id: 'workshop-invite',
     title: '闭门直播 / 工作坊招募',
     persona: 'consulting',
-    plan: 'Solo',
     campaign: '闭门工作坊报名',
     audience: '希望搭建可复用获客系统的创业者与增长负责人',
     goal: '提交工作坊报名表',
@@ -182,7 +163,6 @@ export const playbooks: Playbook[] = [
     id: 'changelog-value',
     title: '功能更新转客户场景 · 唤醒潜客',
     persona: 'saas',
-    plan: 'Solo',
     campaign: '月度功能场景更新',
     audience: '曾关注产品但尚未激活或付费的潜在用户',
     goal: '回到工作区体验新工作流',
@@ -197,7 +177,6 @@ export const playbooks: Playbook[] = [
     id: 'objection-faq',
     title: '买前顾虑拆解 · 临门一脚促单',
     persona: 'consulting',
-    plan: 'Team',
     campaign: '买前常见问题解答',
     audience: '已有点击访问但仍在犹豫接入成本与安全边界的决策者',
     goal: '确认方案细节并开启试用或订阅',
@@ -212,7 +191,6 @@ export const playbooks: Playbook[] = [
     id: 'agent-workflow',
     title: 'Agent 自动化接入 · 开发者生态获客',
     persona: 'agent',
-    plan: 'Agent',
     campaign: 'Agent-API-开发者招募',
     audience: '开发垂直行业 Agent、CRM 插件与自动化工作流的工程师',
     goal: '获取 OpenAPI 规范并创建测试工作区',
@@ -220,8 +198,8 @@ export const playbooks: Playbook[] = [
     brand: '准确描述 draft / event / report 三权分立与幂等机制',
     channels: ['x', 'linkedin', 'discord', 'reddit'],
     prompt:
-      '如果你正在开发营销或销售 Agent，不必从零编写 24 个渠道的字数规则、排期状态机和转化归因。接入 ShareX OpenAPI，让你的 Agent 负责起草与回传事件，客户在可视化日历中完成合规终审。',
-    metricFocus: '追踪开发者文档访问、Agent 密钥创建率与 $499 套餐留存',
+      '如果你正在开发营销或销售 Agent，不必从零编写 24 个渠道的字数规则、排期状态机和转化归因。通过 MCP 或 API 连接 ShareX，让 Agent 提交待审草稿，编辑在日历中审核，业务系统回传核实过的事件。',
+    metricFocus: '追踪接入文档访问、首次提交待审稿和次周报表回读',
   },
 ]
 
@@ -254,4 +232,13 @@ export const experimentAngles: ExperimentAngle[] = [
 
 export function getPersona(id?: string | null): Persona {
   return personas.find((p) => p.id === id) ?? personas[0]
+}
+
+export const darkSocialCues = {
+  zh: '（完整入口见主页简介，注册/预约时备注「社媒实测」即可对齐来源）',
+  en: '(Link in bio — mention "Social Pilot" on signup so we can prioritize your setup.)',
+} as const
+
+export function hasDarkSocialCue(text: string): boolean {
+  return /主页|简介|置顶|评论区|私信|搜索|备注|link in bio|profile|mention|dm\b/iu.test(text)
 }

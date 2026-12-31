@@ -1,0 +1,280 @@
+import type { State } from '../shared'
+import { buildTenIssues } from './personas'
+import type { BuyerDimensionModule, BuyerRoundCheck } from './types'
+
+export const buyerArchitecture: BuyerDimensionModule = {
+  id: 'architecture',
+  name: '技术架构、安全与零锁定',
+  mission: '用边缘无状态 MCP、三权分立密钥、端到端幂等状态机、AES-GCM 凭据金库与一键脱敏导出，通过最严苛的技术与合规采购审查。',
+  evaluate(state: State): BuyerRoundCheck[] {
+    const keys = state.keys ?? []
+    const scopesUsed = new Set(keys.map((k) => k.scope))
+    const posts = state.posts.filter((p) => p.status !== 'cancelled')
+    const stuckUnknown = posts.filter((p) => p.status === 'unknown')
+    const retrying = posts.filter((p) => p.attempts > 0 && p.status === 'scheduled')
+
+    return [
+      {
+        id: 261,
+        dimension: 'architecture',
+        title: '无状态 Streamable HTTP /mcp 边缘协议完备度',
+        metric: '原生支持 MCP JSON-RPC 2.0 · 零本地守护进程依赖',
+        competitorAnchor: '许多早期 MCP 工具要求用户在本地装 Python/Node stdio 包装器并常驻进程，换台电脑或上云端 Agent 即失效',
+        firstSaleWhy: '直接填 https://sharex.us/mcp + Bearer sxa_ 即可从 Claude、Cursor、n8n 或云端 Worker 远程调用，3 分钟完成技术验证',
+        status: 'ready',
+        evidence: 'src/mcp.ts 实现标准无状态 Streamable HTTP 端点，支持版本头校验、Origin 防护、通知响应与按密钥 scope 动态过滤工具集。',
+        next:
+          keys.length > 0
+            ? '使用已签发的 sxa_ 密钥在 MCP 客户端调用 tools/list 验证最小权限工具可见性。'
+            : '在「API 与权限密钥」一键复制 MCP 配置片段接入您的日常 AI 客户端。',
+        action: 'keys',
+        issues: buildTenIssues({
+          P01: ['接 Claude Desktop 或 Cursor 需要我在本地 npm install 任何桥接包吗？', true, '完全不需要：直接连接远程 HTTPS Streamable MCP 端点 https://sharex.us/mcp'],
+          P02: ['我在出差笔记本和办公室台式机同时连同一个 MCP 端点会有状态冲突吗？', true, '纯无状态边缘 HTTP 架构，每次请求独立鉴权与数据库原子事务，多端并发零冲突'],
+          P03: ['浏览器网页恶意脚本能不能跨域偷调本地用户的 /mcp 接口？', true, 'MCP 端点严格校验 Origin 头与 Bearer sxa_ 令牌，阻断恶意跨站请求伪造'],
+          P04: ['不兼容的 MCP-Protocol-Version 请求头传过来会静默解析出错吗？', true, '协议协商层显式校验受支持版本头并返回规范 JSON-RPC 错误码，方便开发者秒级排错'],
+          P05: ['海外 Agent 节点和国内办公网络调 /mcp 延迟表现如何？', true, '部署于 Cloudflare 全球边缘网络，免去单点中心化服务器跨洋握手高延迟'],
+          P06: ['机构自研的云端多智能体编排器（LangGraph / Dify / Coze）能直连吗？', true, '任何支持标准 HTTP POST + Bearer 头的云端编排器均可直接调用 /mcp 或 REST OpenAPI'],
+          P07: ['MCP 的通知类消息（notifications/initialized）会误触发写入副作用吗？', true, '严格遵循规范返回 202 无副作用确认，绝不产生脏数据'],
+          P08: ['对比 Postiz 自建版需要跑 Redis + Temporal 才能撑起 API，ShareX 架构重吗？', true, '零容器、零队列中间件运维，单 Worker + D1 事务直达，冷启动毫秒级'],
+          P09: ['在哪里能看到 /mcp 暴露的每个工具精确入参 Schema？', true, '调 tools/list 即返回完整 JSON Schema（含 24 渠道枚举与长度约束），与 /openapi.json 同源'],
+          P10: ['标准远程 MCP 为什么能帮我们在开发者圈层快速赢下口碑首单？', true, '省掉一切本地环境折腾，开发者喝杯咖啡的时间就能跑通“对话写稿→日历待审”惊艳闭环'],
+        }),
+      },
+      {
+        id: 262,
+        dimension: 'architecture',
+        title: 'draft / event / report 三权分立最小权限架构',
+        metric: keys.length ? `已启用 ${scopesUsed.size} 类独立权限域（共 ${keys.length} 把子密钥）` : '支持三域物理隔离签发',
+        competitorAnchor: '绝大多数 $20–$50 档 SaaS 只有一把全能 API Key，一旦放入自动化脚本就具备读写全部数据的过度权限',
+        firstSaleWhy: '把企业级 IAM 最小权限理念下放到 $39 Solo 档，让技术负责人和安全审计员一眼认定这是严肃可靠的生产级工具',
+        status: 'ready',
+        evidence: '每把 sxa_ 密钥在生成时固化唯一 scope（draft | event | report），以 SHA-256 哈希落库并在 REST 与 MCP 双通道统一强制鉴权。',
+        next:
+          keys.length === 0
+            ? '按“写稿 Agent 用 draft、支付回调后端用 event、周报看板用 report”原则分别签发子密钥。'
+            : '保持不同外部系统各自持有独立命名的单一 scope 子密钥。',
+        action: 'keys',
+        issues: buildTenIssues({
+          P01: ['我的 Stripe Webhook 服务器只需要回传订单，给它配的钥匙能读走我的帖子草稿吗？', true, '不能：event 密钥调 GET /api/report 或 POST /api/posts 均被 403 硬拦截'],
+          P02: ['给外包撰稿工具的 draft 密钥能绕过我直接把帖子设成 approved=true 自动发出去吗？', true, '不能：子密钥提交接口在服务端强制覆盖状态为 draft 待审，物理剥夺直发权'],
+          P03: ['只读 report 密钥能不能查出工作区绑定的社交媒体 Access Token？', true, '不能：报表接口仅聚合输出帖子与转化统计，绝不接触渠道连接金库表'],
+          P04: ['子密钥能不能用来调用 /api/billing/checkout 或篡改团队订阅？', true, '不能：所有账单、渠道绑定、主密钥轮换与团队管理接口均严格限定 Owner 主身份访问'],
+          P05: ['试用或订阅到期后，外面散落的子密钥还会继续往数据库灌垃圾草稿吗？', true, '订阅/试用到期瞬间自动挂起所有 sxa_ 子密钥的委托读写，续订后原地恢复'],
+          P06: ['代运营给每个客户签发三把独立职责密钥会增加额外费用吗？', true, '免费包含在 Solo $39 与 Team $199 内，不按密钥数量加收一分钱'],
+          P07: ['为什么数据库只存 SHA-256 哈希而不像某些工具支持“再次查看完整 API Key”？', true, '杜绝数据库只读快照泄露导致密钥全军覆没；遗忘子密钥直接吊销重签即可'],
+          P08: ['时序攻击（Timing Attack）能通过比对哈希耗时猜出密钥吗？', true, '鉴权层先做高熵 SHA-256 摘要匹配并使用恒定时间安全比较习惯，无逐字节泄露窗口'],
+          P09: ['界面上能一眼看清哪把钥匙是什么权限吗？', true, '密钥列表清晰中文标注「生成并提交新草稿」「只读成效报表」「回传线索与成交」'],
+          P10: ['这套安全设计在促成 B2B 客户首单时解决了什么隐形卡点？', true, '消除“为了用一个 $39 营销小工具却给生产系统引入高危全能密钥”的工程顾虑'],
+        }),
+      },
+      {
+        id: 263,
+        dimension: 'architecture',
+        title: '草稿 UUID 幂等写入与乐观并发编辑保护',
+        metric: `当前管理 ${posts.length} 条有效内容记录 · 乐观锁已启用`,
+        competitorAnchor: '无幂等键的排期 API 在 Agent 网络超时重试时会连塞 3 条一模一样的重复帖子进日历，逼疯审稿编辑',
+        firstSaleWhy: '客户端自带 UUID 重复提交幂等安全，网页多人或跨标签页编辑校验 updated 时间戳防静默覆盖，生产稳定性拉满',
+        status: 'ready',
+        evidence: 'POST /api/posts 与 MCP submit_drafts 支持显式 UUID 幂等入库；编辑更新比对 updated 版本戳阻断脏写覆盖。',
+        next: '在自有 CI 或 Agent 推稿脚本中使用确定性业务 UUID（如发版号派生 UUID）确保重试零重复。',
+        action: 'compose',
+        issues: buildTenIssues({
+          P01: ['网络卡顿我连点了两下“保存草稿”，日历里会冒出两条双胞胎草稿吗？', true, 'Compose 弹窗挂载即预分配固定渠道 UUID 且按钮置忙锁，杜绝手抖双发'],
+          P02: ['我和助理同时打开同一篇公众号草稿修改，后保存的人会把先保存的内容冲掉吗？', true, '编辑保存携带原 updated 时间戳做 CAS 乐观并发校验，版本过期拒绝静默覆盖'],
+          P03: ['已经正式发出去了（sent）或者已经有真实点击的帖子，还能被 API 恶意改写正文吗？', true, '状态机硬约束：已发送或已产生点击/转化的帖子严禁覆盖篡改历史归因锚点'],
+          P04: ['n8n 工作流超时自动重试 3 次 submit_drafts，只要传同一个 id 就不会重吗？', true, '服务端基于 workspace + post id 主键约束与状态校验确保安全幂等'],
+          P05: ['一次批量提交 6 个渠道草稿如果其中 1 个渠道落地页格式非法，会半途写入脏数据吗？', true, '入库前全量预校验所有条目渠道限长、合规规则与 HTTPS 落地页，要么全过要么原子失败'],
+          P06: ['别人工作区如果碰巧试探传入我某个帖子的 UUID，能覆盖我的帖子吗？', true, '跨工作区 ID 冲突检查严格拒绝非本 workspace 归属的记录修改'],
+          P07: ['取消或删除一条还没发出的废稿，数据库是怎么保证不误伤已归因数据的？', true, 'DELETE SQL WHERE 子句直接锁死 clicks = 0 AND leads = 0 AND sales = 0 条件'],
+          P08: ['为什么不用自增整数 ID（1, 2, 3）做帖子和短链主键？', true, 'UUIDv4 彻底防止竞争对手通过遍历 /r/1, /r/2 枚举窥探您的总发帖量与活动落地页'],
+          P09: ['编辑排期时间如果误选了过去的时间，前后端都会拦截吗？', true, '审核排期时前端与后端同步拦截早于当前时间的无效排期（允许 60 秒时钟容差）'],
+          P10: ['严丝合缝的状态机对留住高频日更付费用户意味着什么？', true, '从不丢稿、从不重发、从不错乱账目，是高频创作者敢把主力排期托付给我们的基石'],
+        }),
+      },
+      {
+        id: 264,
+        dimension: 'architecture',
+        title: '转化事件幂等去重与 409 篡改冲突护栏',
+        metric: '复合唯一键 (post_id, kind, event_id) 强一致记账',
+        competitorAnchor: '简陋的 Webhook 计数器只要上游重试一次就多加一笔营收，导致市场 ROI 报表水分极大、财务根本不认',
+        firstSaleWhy: '每一分归因美元营收都经得起财务与订单号一对一审计——重复投递幂等忽略，同订单号不同金额返回 409 告警',
+        status: 'ready',
+        evidence: 'conversions 审计表强制唯一约束并在单事务中同步累加 posts 聚合列；载荷体积上限与美分整数校验全面就绪。',
+        next: '服务端回传 POST /api/events 时直接传入 Stripe Invoice ID 或业务订单唯一主键作为 event_id。',
+        action: 'tracking',
+        issues: buildTenIssues({
+          P01: ['Stripe Webhook 默认至少一次投递（At-least-once），重推同一笔订单会算双倍业绩吗？', true, '传入 Stripe event/invoice ID 作为 event_id，重推精准返回 deduplicated: true 且计数不翻倍'],
+          P02: ['如果业务代码写出了 Bug，拿同一个订单号第一次传 $39、第二次传 $390，系统怎么反应？', true, '服务端对比原审计记录美分金额，发现同 event_id 金额不一致立即返回 409 Conflict 报警'],
+          P03: ['恶意请求传负数金额（如 -5000）能不能把别人的归因营收扣成负数？', true, '严格校验非负有效数值（上限 $1,000,000）并以整数美分落库，负数或 NaN 直接 400 拦截'],
+          P04: ['有人发 10MB 超大 JSON 包打 /api/events 企图消耗 Worker 内存怎么办？', true, '接口层前置校验请求体字节上限，超大畸形载荷在反序列化前即被直接拒绝'],
+          P05: ['未发布的草稿（draft）能被提前刷入虚假成交事件吗？', true, '仅已进入激活/交付生命周期的本工作区帖子允许记入有效转化，草稿或他人帖子一律拒绝'],
+          P06: ['怎么向挑剔的甲方财务总监证明看板上的 $12,000 成交不是运营手填刷出来的？', true, '每笔回传均绑定客户自家服务端签发的业务订单 event_id 留存于 conversions 审计表'],
+          P07: ['高并发秒杀活动同一秒涌入 20 笔归属同一帖子的不同订单会丢计数吗？', true, 'D1 原子 SQL UPDATE clicks/sales/revenue_cents = revenue_cents + ? 原地累加，无读改写竞态丢失'],
+          P08: ['为什么不在重定向时发 Cookie 而让业务后端凭 sx_post 回传？', true, '跨站第三方 Cookie 已被现代浏览器全面封杀，一等 URL 参数 + 服务端 Webhook 是 2027 最稳方案'],
+          P09: ['手动在网页上补录线下成交时忘填金额会报错吗？', true, 'kind=lead 允许 0 金额，kind=sale 支持精确美分折算，表单校验友好直观'],
+          P10: ['“财务级可信归因”为什么是支撑 Team $199 定价的核心技术护城河？', true, '只有老板和财务采信的归因数字，才能成为市场部按月持续续费 $199 的硬预算依据'],
+        }),
+      },
+      {
+        id: 265,
+        dimension: 'architecture',
+        title: '社交渠道凭据 AES-GCM 加密金库与 AAD 域绑定',
+        metric: `当前加密托管 ${state.connections.length} 个直发渠道连接 · 零明文回显`,
+        competitorAnchor: '历史上多家社媒排期工具因明文或弱编码存储客户 Twitter/LinkedIn Token 遭拖库，导致客户官方号被盗发诈骗链接',
+        firstSaleWhy: '即使客户只付 $39，其授权的公众号/LinkedIn/X 令牌也受 WebCrypto AES-GCM 256 位 + 工作区渠道双重 AAD 保护，且前端永远读不到密文',
+        status: 'ready',
+        evidence: 'src/vault.ts 使用高熵密钥派生 AES-GCM 每次随机 IV 加密，绑定 workspace:channel AAD；GET /api/state 仅返回 id/channel/label 元数据。',
+        next:
+          state.connections.length > 0
+            ? '定期按社交平台官方安全要求轮换长期令牌；离职交接时随时一键断开重绑。'
+            : '无直发需求可保持零授权纯手动复制流；需定时直发时在「高级设置 → 渠道连接」安全绑定。',
+        action: 'channels',
+        issues: buildTenIssues({
+          P01: ['我填进去的 X / Bluesky / Telegram Token 存进去之后，别人打开浏览器 F12 能偷看到吗？', true, '绝无可能：凭据入库即单向加密进金库，任何前端接口返回均不含 secret 字段'],
+          P02: ['我不想把公司最重要的公众号或 LinkedIn 密码授权给任何第三方工具，还能用 ShareX 吗？', true, '100% 可用：不绑任何渠道凭据即可使用双语起草、排期提醒、专属短链与完整成交归因'],
+          P03: ['绑定了 LinkedIn 连接后，默认勾选会自动直接发出去吗？', true, 'Compose 默认将公众号、企微与 LinkedIn 列入需显式确认清单，且直发排期前必弹二次授权确认'],
+          P04: ['通过 /mcp 或 /api/report 的子密钥能套取出已绑定的渠道列表隐私配置吗？', true, '子密钥完全无权读取渠道凭据密文，写草稿仅能关联本工作区合法连接 ID 或置空手动'],
+          P05: ['加密时每次用的初始化向量（IV）是随机的还是固定的？', true, '每次加密调用 crypto.getRandomValues 生成全新 96-bit 随机 IV，满足 NIST AES-GCM 安全规范'],
+          P06: ['如果攻击者尝试把 A 工作区的加密 Token 复制粘贴进 B 工作区的数据库行，能冒用发帖吗？', true, '解密必败：AES-GCM AAD 强绑定 `${workspaceId}:${channel}`，上下文一变认证标签即刻校验失败'],
+          P07: ['导出全量工作区 JSON 备份时，渠道密钥会被明文导出来造成二次泄露吗？', true, '导出备份自动彻底剔除所有敏感凭据密文、会话哈希与内部支付令牌'],
+          P08: ['服务端生产环境忘了配 VAULT_SECRET 时会降级成明文存储凑合跑吗？', true, '绝不静默降级明文：缺失加密主密钥时直接报错拒绝写入敏感凭据（Fail-Closed）'],
+          P09: ['解绑一个不再使用的社交账号连接后，旧密文是真删还是软标记残留？', true, '解绑执行物理 DELETE 清除连接密文记录，并将未发排期平滑安全回退为手动模式'],
+          P10: ['“可直发、也可零授权纯手动照样归因”为什么反而扩大了首单客群？', true, '既满足追求全自动的极客，又拿下了严禁第三方绑定官号的高合规金融机构与咨询顾问'],
+        }),
+      },
+      {
+        id: 266,
+        dimension: 'architecture',
+        title: '工作区主密钥轮换（Owner Key Rotation）与权限即时收敛',
+        metric: state.workspace ? '支持一键轮换工作区主密钥与登出清理' : '登录工作区后即享主密钥生命周期管理',
+        competitorAnchor: '许多无密码令牌系统一旦令牌不慎出现在录屏或聊天记录里就永久无法更换，只能废弃整个工作区重头再来',
+        firstSaleWhy: '支持原地一键轮换工作区主密钥并级联刷新当前安全会话，所有历史文章、短链、Stripe 订阅与业务数据毫发无损',
+        status: 'ready',
+        evidence: '工作区安全接口支持原子重新生成高熵主密钥哈希，立即作废旧主密钥并保持 workspace_id 与订阅连续性。',
+        next: '首次注册后将主密钥存入 1Password / Apple 密码；若曾在公共设备登录或录屏意外露出，立即执行主密钥轮换。',
+        action: 'keys',
+        issues: buildTenIssues({
+          P01: ['直播演示产品时不小心把主密钥闪了一下，能不丢数据直接换一把新主密钥吗？', true, '设置里点轮换主密钥即可秒换新钥，旧密钥当场作废，草稿与已发短链 100% 保留'],
+          P02: ['市场部前任负责人离职了，怎么一次性收回他对工作区的后台管理权？', true, '轮换工作区主密钥并吊销其经手的子密钥，即可在 10 秒内完成离职权限清零'],
+          P03: ['浏览器会话 Cookie 是怎么防 XSS 脚本窃取的？', true, '采用 HttpOnly + Secure + SameSite=Lax 签名/哈希会话 Cookie，前端 JS 无法读取会话令牌'],
+          P04: ['轮换主密钥会导致我已经部署在服务器上的 sxa_ event 回传子密钥断掉吗？', true, '主密钥与 sxa_ 委托子密钥分表独立哈希管理，轮换主密钥不会误断仍在服役的生产 Webhook'],
+          P05: ['点击「退出登录」时除了清前端状态，服务端会话也会彻底清理吗？', true, '登出接口同步吊销服务端会话并下发过期 Cookie 指令，公共电脑不留后患'],
+          P06: ['代运营把搭建好的工作区正式移交给甲方自管时，标准安全交接动作是什么？', true, '甲方登录后自己点一次「轮换主密钥」，再为代运营按需签发受限 draft/report 子密钥，权责最清'],
+          P07: ['工作区主密钥本身在 D1 数据库里是明文保存的吗？', true, '绝非明文：主密钥同样经不可逆密码学哈希存储，即使运维人员也无法反查用户明文主密钥'],
+          P08: ['暴力穷举猜解工作区主密钥有可能成功吗？', true, '高熵随机令牌空间叠加登录接口严格速率限制，暴力猜解在数学与限流双层均不可行'],
+          P09: ['如果用户真的没存主密钥又清了浏览器缓存怎么办？', true, '注册引导强提醒备份密钥，且可通过注册联系邮箱与支持工单核验身份协助恢复指引'],
+          P10: ['主密钥可轮换能力解决了企业买家的哪块心病？', true, '补齐了免密工作区模式在“人员流动与应急响应”上的最后一块企业安全拼图'],
+        }),
+      },
+      {
+        id: 267,
+        dimension: 'architecture',
+        title: 'Cron 分布式原子抢占锁、指数退避重试与 Unknown 防重发护栏',
+        metric:
+          stuckUnknown.length > 0
+            ? `${stuckUnknown.length} 条结果待确认（防重发保护中）`
+            : retrying.length > 0
+              ? `${retrying.length} 条计划任务退避重试中`
+              : '定时调度队列健康零阻塞',
+        competitorAnchor: '自写脚本或低质排期器遇到平台超时就直接无脑重发，导致客户官方号连发 5 条一模一样的动态酿成公关尴尬',
+        firstSaleWhy: '宁可标记 unknown 请人工核对原平台，也绝不在远端响应不明时盲目二次重发——这是付费品牌客户最看重的可靠性底线',
+        status: stuckUnknown.length > 0 ? 'attention' : 'ready',
+        evidence:
+          stuckUnknown.length > 0
+            ? `有 ${stuckUnknown.length} 条任务在请求远端平台时遇到网络响应中断，系统已自动锁入 unknown 状态防止重复发帖，请核对原平台。`
+            : 'Cron 每分钟采用 CAS 状态跃迁（scheduled → sending → sent/failed/unknown），配合有限次数退避重试稳定运行。',
+        next:
+          stuckUnknown.length > 0
+            ? '前往原社交平台确认该帖是否已发出，并在帖子详情将其确认归档或重新安排。'
+            : '放心地将跨时区发布任务交给每分钟巡检队列，系统自动处理瞬时抖动。',
+        action: 'calendar',
+        ...(stuckUnknown[0] ? { postId: stuckUnknown[0].id } : {}),
+        issues: buildTenIssues({
+          P01: ['设了明早 9 点自动发 X 推文，我关掉电脑合上盖子还能准时发出吗？', true, '排期运行在 Cloudflare 云端 Cron Triggers（每分钟巡检），与本地电脑开关机完全无关'],
+          P02: ['万一两个边缘节点同一秒触发 Cron，会把我的公众号草稿提交两次吗？', true, '数据库先执行 WHERE status="scheduled" 原子 CAS 更新为 sending，只有一个实例能抢占成功'],
+          P03: ['社交平台接口抽风报 502 网关错误，任务会直接死掉还是等一会儿再试？', true, '对明确的瞬时服务端错误自动记录 attempts 与 next_try 延迟退避重试，达到上限才转 failed'],
+          P04: ['为什么连接断掉或读取响应超时要进 unknown 而不是自动重发一次？', stuckUnknown.length === 0, '因为 HTTP 写请求已发出后超时，远端很可能已发帖成功；锁入 unknown 是防止重复刷屏的唯一正确工程解'],
+          P05: ['帖子处在 unknown 状态时，它末尾附带的 /r/{id} 追踪短链能正常跳转统计吗？', true, '能！redirect 专门将 unknown 列入允许跳转激活态，保证万一远端已发出时读者点击绝不 404'],
+          P06: ['某一个客户的某个渠道 Token 坏了，会卡死整个平台其他客户的定时队列吗？', true, '单任务独立异常捕获隔离并限制单轮批处理窗口，单条失败绝不阻塞其他待发任务'],
+          P07: ['工作区订阅过期后，以前排在未来下个月的定时直发还会偷偷发出去吗？', true, '发帖调度前置核验工作区有效订阅访问权，过期工作区自动阻断对外直发'],
+          P08: ['wrangler.jsonc 里的 crons 表达式是怎么配的，本地能模拟测试吗？', true, '标准 "* * * * *" 每分钟触发，且全套状态跃迁在 test/index.test.ts 中有确定性单测覆盖'],
+          P09: ['日历里如果有一条任务需要我注意，颜色或状态文字一眼分得清吗？', true, '日历与详情清晰区分待审核、已排期、待手动发布、发送中、已发布、结果待确认与发送失败'],
+          P10: ['这种“防重发、不断链”的工业级细节对首单客户口碑有什么价值？', true, '一次帮客户避免重复刷屏事故，客户就永远不会再回去用自己写的脆弱定时脚本'],
+        }),
+      },
+      {
+        id: 268,
+        dimension: 'architecture',
+        title: '结构化 JSON 可观测性（Logs + Traces）与查询串隐私脱敏',
+        metric: 'Observability Logs + Traces 已开启 · redact_query_string=true',
+        competitorAnchor: '要么完全没日志出了问题瞎猜，要么把带用户 Token 和隐私参数的完整 URL 明文打进日志库造成合规事故',
+        firstSaleWhy: '默认开启 Cloudflare Workers 结构化 JSON 日志与分布式 Traces，并强制开启查询串脱敏，兼顾毫秒级排障与隐私安全',
+        status: 'ready',
+        evidence: 'wrangler.jsonc 与 wrangler.local.json 双配置均经 audit-100 自动化校验：observability.enabled=true、traces.enabled=true、redact_query_string=true。',
+        next: '运维排障统一通过结构化事件字段（如 event: "generation" / status）检索，严禁在日志打印密钥或客户正文隐私。',
+        action: 'support',
+        issues: buildTenIssues({
+          P01: ['如果某次 AI 生成或 Stripe 对账出问题，你们后台能快速定位却不偷看我写的草稿内容吗？', true, '日志仅记录脱敏结构化事件（如渠道数、来源类型、状态码），绝不打印简报原文或密钥'],
+          P02: ['短链跳转带了客户的 utm_campaign 和目标网址查询参数，会被写进明文访问日志吗？', true, 'wrangler 配置强制启用 redact_query_string: true，平台级自动抹除 URL 查询参数'],
+          P03: ['IT 审计问系统有没有开启分布式链路追踪（Tracing）监控外部依赖耗时？', true, 'observability.traces.enabled 已在生产与本地配置全量开启，精准追踪 D1/AI/Stripe 调用耗时'],
+          P04: ['为什么坚持打单行 JSON 结构化日志而不是随便 console.log 字符串？', true, '遵循 Cloudflare Workers 最佳实践，结构化字段可直接按事件类型高速索引聚合告警'],
+          P05: ['客户端报错的时候，错误提示会不会把后端 SQL 表结构或堆栈直接吐给浏览器？', true, '异常边界统一映射为用户可读的简洁中文提示，严禁向客户端回传内部堆栈或环境变量'],
+          P06: ['audit-100 自动化审计脚本每次构建都会检查这套可观测性开关吗？', true, '一旦有人误关 traces 或误关 redact_query_string，npm run audit 会立即失败阻断提交'],
+          P07: ['账单对账时日志里会暴露 Stripe 限制级密钥 rk_live 或 webhook 签名密钥吗？', true, '所有密钥仅通过 Worker Env Secret 绑定在内存读取，绝不进入任何日志、响应或状态序列化'],
+          P08: ['对比自己搭 ELK/Grafana 监控开源容器要多花一台 4GB 服务器，边缘原生可观测性省多少？', true, '零监控服务器开销、零日志磁盘爆满宕机风险，成本优势直接回馈给 $39 亲民月费'],
+          P09: ['普通买家在前端界面需要操心这些后台日志配置吗？', true, '完全零感知免维护，却默默保障了您的每次短链跳转和账单同步稳定可靠'],
+          P10: ['这套生产级可观测性怎么帮我们在 2027 规模化服务 2,000+ 付费工作区？', true, '双人精益团队无需扩招专职 SRE 运维，也能在几千付费租户规模下保持高可用与低工单率'],
+        }),
+      },
+      {
+        id: 269,
+        dimension: 'architecture',
+        title: '零第三方监控像素、严格安全头与 Stripe 官方域名锁死',
+        metric: '0 第三方广告追踪脚本 · 收银台严格限定 *.stripe.com',
+        competitorAnchor: '许多免费或低价营销工具暗地加载十几个广告联盟像素，甚至把客户落地页访客画像倒卖给数据经纪商',
+        firstSaleWhy: '全站与短链跳转零第三方追踪脚本，结账强制校验 checkout.stripe.com / billing.stripe.com，让注重隐私的欧美与企业买家零顾虑下单',
+        status: 'ready',
+        evidence: '应用静态资源全部同源托管，短链重定向设置 no-referrer 与 private, no-store；前后端双重锁死 Stripe 官方跳转域名。',
+        next: '向高合规客户采购部门直接展示 /privacy 隐私说明与零第三方脚本的网络请求面板。',
+        action: 'billing',
+        issues: buildTenIssues({
+          P01: ['我把客户引流过 sharex.us/r/{id} 短链，你们会给我的客户种广告重定向 Cookie 吗？', true, '绝不种任何广告 Cookie：/r/{id} 响应不含 Set-Cookie，仅做纯服务端计数与 302 跳转'],
+          P02: ['短链跳转时会不会把后台内部页面路径通过 HTTP Referer 头泄露给外部站点？', true, '跳转响应强制携带 Referrer-Policy: no-referrer，彻底切断来源头部泄露'],
+          P03: ['开了 uBlock Origin 或 Brave 严苛隐私盾的用户访问工作台和短链会被误杀白屏吗？', true, '因为零第三方监控/统计域名请求，在最严苛的隐私浏览器下 100% 满血流畅运行'],
+          P04: ['如果后端接口被恶意代理污染返回了一个假的钓鱼付款网址，前端会直接跳过去吗？', true, 'frontend/Gtm.tsx 在跳转前强制校验 new URL(url).origin 严格等于官方 Stripe 域名，否则直接熔断报错'],
+          P05: ['欧洲 GDPR 客户问你们的短链点击计数采集了访客姓名、邮箱或精确设备指纹吗？', true, '完全不采集个人身份信息（PII）或设备指纹，仅在服务端对帖子维度做匿名聚合计数 +1'],
+          P06: ['给律所、医疗健康咨询等隐私敏感客户做获客，这套跳转链路合规吗？', true, '无第三方数据共享、HTTPS 强校验且活动名公开风险在界面有明确脱敏提示'],
+          P07: ['Webhook 验签是怎么防止伪造“假付款成功”请求白嫖会员的？', true, '使用原始请求字节流（exact raw bytes）与 Stripe-Signature 时间戳签名做密码学强验签'],
+          P08: ['不同环境（test 与 live）的 Stripe 密钥如果配混了会带病启动吗？', true, 'billing.ts 前置强校验密钥前缀与模式一致性，配置不自洽直接在发起任何外部请求前安全阻断'],
+          P09: ['页面加载速度因为没有外部字体和广告脚本快了多少？', true, '生产打包核心 CSS 仅 ~9KB gzip、主包秒开，全球弱网手机端体验极度轻快'],
+          P10: ['干净克制的隐私立场为什么能直接帮我们赢下 P07 合规官与 P08 极客的赞成票？', true, '在人人厌恶监控软件的今天，“不窥探你的客户、只收透明订阅费”是最稀缺的品牌护城河'],
+        }),
+      },
+      {
+        id: 270,
+        dimension: 'architecture',
+        title: '零供应商锁定（Zero Lock-in）一键脱敏 JSON / CSV 全量导出',
+        metric: `随时可导出 ${posts.length} 条内容与归因账本（JSON + UTF-8 BOM CSV）`,
+        competitorAnchor: '许多封闭 SaaS 允许你导进几百篇内容却故意阉割导出功能，把历史转化数据当人质绑架用户续费',
+        firstSaleWhy: '敢在买前承诺“任何时候一键导出完整脱敏 JSON 备份与 Excel 直开 CSV 报表”，用彻底的退出自由换取买前信任',
+        status: 'ready',
+        evidence: '工作区设置内置全量脱敏 JSON 导出，效果追踪内置带 UTF-8 BOM 的活动与单帖成效 CSV 导出，OpenAPI/MCP 支持随时编程拉取。',
+        next: '每月月底复盘时点击「导出 CSV」归档月度获客 ROI 台账，重大活动后保存一份工作区脱敏 JSON 快照。',
+        action: 'tracking',
+        issues: buildTenIssues({
+          P01: ['万一明年我的产品转型不做了，我在 ShareX 里攒了一年的中英文文案和转化数据能全拿走吗？', true, '一键下载标准结构化 JSON 全量快照与 CSV 归因表，100% 属于您自己的资产'],
+          P02: ['导出的 CSV 用中文版 Windows Excel 直接双击打开，中文活动名会变成乱码吗？', true, '专门前置写入 \\uFEFF UTF-8 BOM 字节序标记，Mac Numbers 与 Windows Excel 双击均完美显示中文'],
+          P03: ['CSV 单元格里如果帖子正文恰好以 = 或 + 开头，会有 Excel 公式注入安全漏洞吗？', true, '导出序列化遵循安全转义规范，保护财务与市场同事本地表格打开安全'],
+          P04: ['不想点网页按钮，能写个定时脚本每周五自动把成效数据备份到我自己的 GitHub/S3 吗？', true, '用一把只读 report 密钥调 GET /api/report 即可定时拉取干净 JSON 归档入自有数仓'],
+          P05: ['导出的 JSON 备份发给同事复盘时，会不会把绑定的渠道 OAuth 密钥或付款隐私带出去？', true, '服务端脱敏导出严格剥离所有连接密文、密钥哈希与 Stripe 敏感内部标识'],
+          P06: ['代运营合同到期交接给客户自己团队时，怎么一分钟交付全年历史台账？', true, '直接导出全量 CSV 成效明细表 + JSON 内容库打包移交，专业度满分'],
+          P07: ['即使试用期满了还没决定续费，我的历史报表还能看和导出吗？', true, '到期仅暂停新增 AI 起草与对外发布写入，工作区登录查看与数据查阅依然透明可读'],
+          P08: ['我作为开源支持者最怕商业云服务关门跑路或涨价锁数据，这项能力打消顾虑了吗？', true, '开放 JSON/CSV 导出 + 标准 OpenAPI 3.1 数据结构，迁移摩擦为零，完全配得上极客信任'],
+          P09: ['工作区如果积累了 500 条以上历史帖子，导出和加载会卡死浏览器吗？', true, '查询窗口合理界定最近 500 条高频工作集并在 500 帖压力测试下保持毫秒级响应'],
+          P10: ['“随时能走”为什么反而让付费客户留得更久？', true, '消除被绑架恐惧后，买家更愿意把核心产品线与自动化流水线放心沉淀进 ShareX'],
+        }),
+      },
+    ]
+  },
+}

@@ -1,0 +1,10 @@
+{
+  "name": "sharex-company-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import tsx server.mjs",
+    "test": "cd ../.. && node --import tsx --test integrations/company/*.test.mjs integrations/company/product/*.test.mjs",
+    "verify": "cd ../.. && node --import tsx integrations/company/accept.mjs"
+  }
+}

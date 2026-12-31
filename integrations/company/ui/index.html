@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>ShareX · 自治经营</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip" id="skip" href="#main">跳至主内容</a>
+    <aside>
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path fill="#5ee2bf" d="M4 4h11l17 28H21L4 4Z" />
+          <path fill="#d8fff1" d="M21 4h11l-8.1 13.4L18.4 8.3 21 4ZM4 32l8.1-13.4 5.5 9.1L15 32H4Z" />
+        </svg>
+        ShareX
+      </div>
+      <div class="workspace"><span id="scope">经营控制台</span><span>LOCAL</span></div>
+      <nav id="nav"></nav>
+      <div id="sideBottom"></div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <header>
+        <div id="breadcrumb"></div>
+        <div class="controls">
+          <button type="button" id="refresh">刷新</button>
+          <button type="button" id="lang">EN</button>
+        </div>
+      </header>
+      <div class="wrap">
+        <div class="titlebar">
+          <div>
+            <h1 id="title">经营总览</h1>
+            <div id="source"></div>
+          </div>
+          <div class="controls">
+            <button type="button" id="recover" hidden></button>
+            <button type="button" id="pause" disabled>暂停</button>
+            <button type="button" id="tick" class="primary" disabled>执行到期任务</button>
+          </div>
+        </div>
+        <div id="notice" role="status" aria-live="polite"></div>
+        <div id="content" aria-busy="true"><p>正在读取本机报告…</p></div>
+        <footer id="foot"></footer>
+      </div>
+    </main>
+  </body>
+</html>

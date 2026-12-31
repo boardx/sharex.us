@@ -45,6 +45,25 @@ export type AgentKey = { id: string; name: string; scope: AgentScope; created: n
 export function publishCopy(p: { id: string; content: string; destination?: string }) {
   return p.destination ? p.content.trimEnd() + '\n\nhttps://sharex.us/r/' + p.id : p.content
 }
+export function previewTargetUrl(p: {
+  id: string
+  channel: string
+  campaign?: string
+  destination?: string
+}): string {
+  if (!p.destination) return ''
+  try {
+    const target = new URL(landing(p.destination))
+    target.searchParams.set('utm_source', p.channel)
+    target.searchParams.set('utm_medium', 'social')
+    target.searchParams.set('utm_campaign', p.campaign || 'sharex')
+    if (!target.searchParams.has('utm_content')) target.searchParams.set('utm_content', p.id)
+    target.searchParams.set('sx_post', p.id)
+    return target.href
+  } catch {
+    return ''
+  }
+}
 export function landing(raw: string): string {
   if (!raw) return ''
   const error = '请使用公开 HTTPS 落地页，不能包含账号、密码、内网地址或嵌套追踪链接'
@@ -70,6 +89,13 @@ export function landing(raw: string): string {
   return raw
 }
 
+export const selfServePlans = ['Solo', 'Team'] as const
+export type SelfServePlan = (typeof selfServePlans)[number]
+export function isSelfServePlan(value: unknown): value is SelfServePlan {
+  return selfServePlans.some((plan) => plan === value)
+}
+// Historical Agent prices are needed to reconcile existing subscriptions and invoices.
+// Platform inquiries have no checkout price or subscription entitlement.
 export const amounts = { Solo: 3900, Team: 19900, Agent: 49900 } as const
 export const annualAmounts = { Solo: 39000, Team: 199000, Agent: 499000 } as const
 export type Plan = keyof typeof amounts

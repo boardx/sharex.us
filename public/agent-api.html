@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ShareX MCP server and Agent API | ShareX</title>
+    <meta
+      name="description"
+      content="Connect a scoped ShareX key to Codex or your own service. Prepare private drafts, verify conversions and read campaign reports with MCP or the REST API."
+    />
+    <link rel="canonical" href="https://sharex.us/agent-api" />
+    <link rel="stylesheet" href="/launch.css" />
+    <style>
+      main { max-width: 840px; padding-block: 42px; overflow-wrap: anywhere }
+      article { margin-bottom: 22px }
+      article p { white-space: normal }
+      h2 { font-size: 21px }
+      main a:not(.primary) { color: #5545c9; text-decoration: underline }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f4ff; padding: 16px; border-radius: 12px }
+      .primary { white-space: normal }
+      code { font-size: .92em }
+      li + li { margin-top: 8px }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/en" class="brand"><img src="/mark.svg" width="32" alt="" />ShareX</a>
+      <a href="/agents" lang="zh-CN">中文指南</a>
+      <a href="/en#pricing">Pricing</a>
+    </header>
+    <main>
+      <div class="kicker">SHAREX · FIELD GUIDE</div>
+      <h1>ShareX MCP server and Agent API</h1>
+      <p>
+        Connect your agent to prepare private posts, record verified sales and review campaign results.
+        You review each post and decide when to publish.
+      </p>
+      <p>
+        The seven-day trial, Solo ($39/month) and Team ($199/month) all include
+        <a href="#mcp">MCP</a> and the <a href="#api">REST API</a>.
+        For multi-client integrations, <a href="/en?support=1&amp;platform=1">request a Platform quote</a>.
+      </p>
+      <h2>Start with a scoped key</h2>
+      <p>
+        Sign in to your <a href="/en#workspace">workspace</a> and open API keys. Create a
+        <code>draft</code> key to prepare posts. Save the key in a secret manager when it appears.
+        Use a separate key for each job. Keep keys out of prompts, source code, URLs and logs.
+        Never give an agent your workspace sign-in key.
+      </p>
+      <article id="mcp">
+        <h2>Connect with MCP</h2>
+        <p>
+          Use <code>https://sharex.us/mcp</code> with a client that supports Streamable HTTP and a custom
+          <code>Authorization: Bearer &lt;scoped_key&gt;</code> header. Use one scoped key per connection.
+          No OAuth sign-in is required.
+        </p>
+        <p>
+          For Codex CLI, provide your draft key through the <code>SHAREX_DRAFT_KEY</code> environment variable.
+          Run this command as written, keeping the variable name in place.
+        </p>
+        <pre><code>codex mcp add sharex --url https://sharex.us/mcp --bearer-token-env-var SHAREX_DRAFT_KEY</code></pre>
+        <p>
+          Start a new Codex session in the same environment. Check that the two draft tools appear.
+          Try asking “Save ‘Clients can now reschedule directly’ as a private LinkedIn draft in ShareX.”
+          Look in Drafts to verify the result.
+        </p>
+        <ul>
+          <li>
+            A <code>draft</code> key enables <code>generate_drafts</code> and <code>submit_drafts</code>.
+            To generate copy, send <code>prompt</code> and <code>channels</code>. The default tone is
+            <code>Clear</code> and the default language is <code>auto</code>. To submit existing text, pass an <code>items</code> array of one to six posts on distinct channels.
+            Each needs a unique lowercase UUID in <code>id</code>, a <code>channel</code> and <code>content</code>.
+            Optionally include <code>campaign</code>, <code>destination</code> and <code>due</code> in Unix
+            milliseconds. MCP defaults to the current time. Omit <code>approved</code>, <code>edit</code> and
+            <code>connection</code>. Successful submissions return <code>draftIds</code>. Posts stay private pending review.
+          </li>
+          <li>
+            A <code>report</code> key enables <code>get_report</code>. Filter by <code>campaign</code>,
+            <code>channel</code> or <code>status</code>. Add a separate connection if you also need draft access.
+          </li>
+          <li>
+            An <code>event</code> key enables <code>record_conversion</code>. Reserve it for a service that
+            verifies leads and orders against your records.
+          </li>
+        </ul>
+      </article>
+      <h2 id="api">Use the REST API</h2>
+      <article>
+        <h2>1 · Draft</h2>
+        <p>
+          With draft scope, use POST /api/generate to prepare variants. Save private drafts with
+          POST /api/posts, including a <code>due</code> timestamp for every item and setting
+          <code>approved</code> to false. A workspace owner reviews the content, links and destination
+          accounts before scheduling.
+        </p>
+        <pre><code>curl https://sharex.us/api/generate \
+  -H "Authorization: Bearer $SHAREX_DRAFT_KEY" \
+  -H 'Content-Type: application/json' \
+  --data '{"prompt":"Clients can reschedule directly.","channels":["linkedin","xiaohongshu"],"language":"auto","tone":"conversational"}'</code></pre>
+      </article>
+      <article>
+        <h2>2 · Attribute conversions</h2>
+        <p>
+          With event scope, POST /api/events after checking your own records. Supply postId, a unique eventId
+          and type lead or sale. Sales require positive integer valueCents in USD. Retry with the same event ID
+          and identical fields. A changed payload may return 409. Keep names, contact details and payment
+          information outside these IDs.
+        </p>
+      </article>
+      <article>
+        <h2>3 · Read the report</h2>
+        <pre><code>curl https://sharex.us/api/report \
+  -H "Authorization: Bearer $SHAREX_REPORT_KEY"</code></pre>
+        <p>
+          Use report scope to read post performance. Each request returns up to 500 posts.
+          Sales describe the merchant’s business. A click alone does not establish revenue.
+        </p>
+      </article>
+      <h2>Limits and recovery</h2>
+      <p>
+        The workspace, scheduled tasks, MCP and API share a daily ShareX AI drafting allowance.
+        You get up to 5 requests on trial, 20 on Solo and 40 on Team. Limits reset at midnight UTC.
+        Submitting your own copy does not use this allowance. Your trial keys keep working when you
+        subscribe to Solo or Team.
+      </p>
+      <p>
+        Delegated keys cannot approve posts, connect accounts, manage billing or edit existing drafts.
+        Revoke unused keys in your workspace. Check the key on 401, workspace access on 402 and scope on 403.
+        On 409, check the original post or event ID before retrying. Back off on 429.
+        Verify delivery before retrying any ambiguous publish.
+      </p>
+      <p>
+        <a href="/openapi.json">OpenAPI schema</a> · <a href="/launch-playbook">Bilingual launch templates</a>
+      </p>
+      <a class="primary" href="/en#pricing">See plans →</a>
+    </main>
+    <footer>
+      <a href="/en">ShareX</a>
+      <a href="mailto:hello@sharex.us">hello@sharex.us</a>
+      <a href="mailto:support@sharex.us">support@sharex.us</a>
+    </footer>
+  </body>
+</html>

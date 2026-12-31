@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en" data-copy="A">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Free 30-day launch planner for founders | ShareX</title>
+    <meta
+      name="description"
+      content="Create a private 30-day launch plan with editable channel drafts, a practical audience hypothesis and a monthly plan estimate. Runs in this browser."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="canonical" href="https://sharex.us/plan/" />
+    <link rel="stylesheet" href="/plan/style.css" />
+    <script type="module" src="/plan/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell head">
+        <div class="brand">
+          <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#6249ED" />
+            <path d="M10 21 27 11M10 21l16 8" stroke="#fff" stroke-width="3" />
+            <g fill="white">
+              <circle cx="10.8" cy="20.8" r="4.4" />
+              <circle cx="26.6" cy="29" r="4.4" />
+              <path
+                d="M26.8 3.7c1.1 5.7 2.7 7.2 8.1 8.2-5.4 1-7 2.6-8.1 8.1-1-5.5-2.4-7.1-8.1-8.1 5.7-1 7.1-2.4 8.1-8.2Z"
+              />
+            </g></svg
+          >ShareX
+        </div>
+        <span class="product" data-i="product">Launch planner</span>
+        <div class="headTools">
+          <button id="open" class="iconText">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M3 18V7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M3 19l3-8h16l-3 8H3Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linejoin="round"
+              /></svg
+            ><span data-i="open"></span>
+          </button>
+          <input type="file" id="workFile" hidden accept=".json,application/json" />
+          <button id="prices" data-i="prices"></button>
+          <div class="language">
+            <button id="en" lang="en" aria-pressed="true">EN</button
+            ><button id="zh" lang="zh" aria-pressed="false">中文</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <noscript
+        >Enable JavaScript to create your plan locally. 请启用 JavaScript，在浏览器中生成计划。</noscript
+      >
+      <div role="alert" id="fileError" hidden></div>
+      <div class="hero">
+        <div class="kicker"><span aria-hidden="true">✦</span><span data-i="scope"></span></div>
+        <h1 data-i="title">Plan your next 30 days of growth.</h1>
+        <p data-i="subtitle">Use a public product description to prepare a private launch plan in this browser.</p>
+        <button id="demoNow" data-i="instant" class="link"></button>
+      </div>
+      <div id="pathChooser" class="pathChooser">
+        <div id="task" role="group" aria-label="Choose a starting point">
+          <button type="button" id="campaignPath" aria-pressed="true" data-i="campaignPath"></button>
+          <button type="button" id="postPath" aria-pressed="false" data-i="postPath"></button>
+        </div>
+        <span class="pathHint" id="pathHint" role="status"></span>
+      </div>
+      <div class="workspace">
+        <section id="briefForm" class="panel" aria-labelledby="briefHeading" spellcheck="false">
+          <div class="row">
+            <h2 id="briefHeading" data-i="briefTitle"></h2>
+            <button id="sample" class="link" data-i="sample"></button>
+          </div>
+          <div class="row siteRow"><label for="url" data-i="url"></label>
+          <label id="skipLabel"><input type="checkbox" id="noSite" /><span data-i="noSite"></span></label></div>
+          <small id="skipNote" hidden data-i="skipNote"></small>
+          <input
+            id="url"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="example.com"
+            maxlength="254"
+            required
+          />
+          <div class="row">
+            <label for="brief" data-i="brief"></label><small id="count">0 / 600</small>
+          </div>
+          <textarea
+            id="brief"
+            minlength="8"
+            maxlength="600"
+            rows="3"
+            autocomplete="off"
+            aria-describedby="privacy"
+            required
+          ></textarea>
+          <label for="goal" data-i="goal"></label>
+          <input id="goal" type="text" minlength="2" maxlength="120" autocomplete="off" required />
+          <div id="quick" class="stack">
+            <button data-goal="demo"></button><button data-goal="trial"></button
+            ><button data-goal="order"></button>
+          </div>
+          <fieldset id="channels">
+            <legend data-i="channels"></legend>
+            <div class="choices">
+              <label
+                ><input type="checkbox" value="website" checked /><span data-i="website"></span
+              ></label>
+              <label><input type="checkbox" value="linkedin" /><span>LinkedIn</span></label>
+              <label><input type="checkbox" value="wechat" /><span data-i="wechat"></span></label>
+              <label
+                ><input type="checkbox" value="xiaohongshu" /><span data-i="xiaohongshu"></span
+              ></label>
+            </div>
+          </fieldset>
+          <details id="brand">
+            <summary data-i="tailor"></summary>
+            <label for="audience" data-i="customer"></label
+            ><input id="audience" maxlength="120" autocomplete="off" />
+            <label for="proof" data-i="proof"></label
+            ><input id="proof" maxlength="240" autocomplete="off" />
+            <label for="tone" data-i="tone"></label
+            ><select id="tone">
+              <option value="plain" data-i="plain"></option>
+              <option value="expert" data-i="expert"></option>
+              <option value="friendly" data-i="friendly"></option>
+            </select>
+          </details>
+          <p role="alert" id="error" hidden></p>
+          <div class="stack">
+            <button class="primary" id="generate" disabled>
+              <span id="goText" data-i="go"></span><span aria-hidden="true">→</span></button
+            ><button id="cancel" hidden data-i="cancel"></button>
+          </div>
+          <p class="note" id="privacy" data-i="privacy"></p>
+        </section>
+        <section id="empty" class="preview" aria-labelledby="previewLabel">
+          <div class="row">
+            <h2 id="previewLabel" data-i="preview"></h2>
+            <select id="type"></select>
+          </div>
+          <div class="paper">
+            <svg class="art" viewBox="0 0 480 160" aria-hidden="true">
+              <defs>
+                <linearGradient id="sky" x2="0" y2="1">
+                  <stop stop-color="#c7bcff" />
+                  <stop offset="1" stop-color="#ffe5d0" />
+                </linearGradient>
+                <linearGradient id="ridge" x2="1" y2="0">
+                  <stop stop-color="#271878" />
+                  <stop offset=".64" stop-color="#5741d6" />
+                  <stop offset="1" stop-color="#8772ed" />
+                </linearGradient>
+                <linearGradient id="sun" x2="0" y2="1">
+                  <stop stop-color="#ffb449" />
+                  <stop offset="1" stop-color="#fa675e" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#sky)" d="M0 0h480v160H0z" />
+              <circle fill="url(#sun)" cx="335" cy="77" r="48" />
+              <path fill="#eeeaff" d="M0 90L105 41l94 57 43-24 56 34L409 58l71 26v76H0Z" />
+              <path fill="#9682ee" d="M0 82l108-42 82 60 62-22 68 40L439 50l41 28v82H0z" />
+              <path fill="#6652d7" d="M0 122L108 40l-14 67 97-7 61-22-70 82H0z" />
+              <path fill="#5540c0" d="m288 134 151-84-38 73-64 30z" />
+              <path fill="url(#ridge)" d="M0 55c92 14 166 118 313 75 72-21 127-32 167-31v61H0Z" />
+              <path fill="#291878" d="M0 113c99 27 185 39 268 22 94-20 149-61 212-60v85H0z" />
+              <path
+                d="M35 126c48-83 134-56 116-11S105 21 254 31"
+                stroke="#fffcf1"
+                stroke-width="2.2"
+                stroke-dasharray="5 6"
+                fill="none"
+              />
+              <g transform="translate(236 31) rotate(-13)">
+                <path fill="#fff" d="M-8-6 40-9 3 15l6-12Z" />
+                <path fill="#7357ce" d="m9 3 31-12L6 9l-3 6Z" />
+              </g>
+              <path
+                fill="#fffde9"
+                d="M379 20q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12M57 15q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8"
+              />
+            </svg>
+            <div class="sheet">
+              <div class="row"><small id="exampleTag"></small><span id="exampleHost"></span></div>
+              <h3 id="exampleTitle"></h3>
+              <p id="exampleBody"></p>
+              <div class="miniSteps" id="miniSteps"></div>
+            </div>
+          </div>
+          <button id="explore" class="outline">
+            <span data-i="explore"></span> <span aria-hidden="true">↗</span>
+          </button>
+          <div class="little" id="includedText" data-i="included"></div>
+        </section>
+      </div>
+      <section id="stage" tabindex="-1" hidden>
+        <div id="ready" hidden>
+          <div class="row intro">
+            <div>
+              <small class="kicker" data-i="private"></small>
+              <h2 id="site"></h2>
+              <p id="objective"></p>
+            </div>
+            <div class="stack">
+              <button id="edit" data-i="edit"></button><button id="handoff" data-i="handoffFile"></button
+              ><button id="download" class="primary" data-i="download"></button>
+            </div>
+          </div>
+          <div id="resume" class="row">
+            <span id="next"></span><button class="link" id="nextTask" data-i="nextTask"></button>
+          </div>
+          <p id="exportNote" class="note" role="status"></p>
+          <nav id="sections">
+            <button data-view="strategy" data-i="strategy"></button
+            ><button data-view="drafts" data-i="drafts"></button
+            ><button data-view="calendar" data-i="calendar"></button
+            ><button data-view="measure" data-i="measure"></button>
+          </nav>
+          <div id="content"></div>
+          <p class="note" id="notice"></p>
+        </div>
+      </section>
+      <div class="row lower">
+        <span id="hint" class="note"></span><button id="clear" data-i="clear"></button>
+      </div>
+      <details id="practice" hidden></details>
+      <details id="quote">
+        <summary data-i="quoteTitle"></summary>
+        <p data-i="quoteScope"></p>
+        <div class="quoteInputs">
+          <label for="volume" data-i="volume"></label>
+          <input
+            type="number"
+            id="volume"
+            min="0"
+            step="1"
+            value="5"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <label class="apiChoice"
+            ><input type="checkbox" id="apiNeed" autocomplete="off" /><span data-i="apiNeed"></span
+          ></label>
+        </div>
+        <output id="quoteAnswer" for="volume apiNeed" aria-live="polite"></output>
+        <dl id="tiers"></dl>
+        <p data-i="trialRules"></p>
+        <div id="value"></div>
+        <h3 data-i="nextStep"></h3>
+        <p id="nextAdvice"></p>
+        <button id="seeTrial" class="link" data-i="compareTrial"></button>
+        <h3 data-i="faq"></h3>
+        <details>
+          <summary data-i="howPaid"></summary>
+          <p data-i="terms"></p>
+        </details>
+        <details>
+          <summary data-i="permission"></summary>
+          <p data-i="delivery"></p>
+        </details>
+        <details>
+          <summary data-i="marketing"></summary>
+          <p data-i="unsubscribe"></p>
+        </details>
+      </details>
+
+      <aside class="trial" aria-labelledby="trialHeading">
+        <div>
+          <h2 id="trialHeading" data-i="trialTitle">Ready for a workspace?</h2>
+          <p data-i="trialDescription">
+            Try ShareX for 7 days without a card. Registration opens separately. This page never
+            transfers your brief or drafts.
+          </p>
+        </div>
+        <a id="register"
+          rel="nofollow noopener noreferrer"
+          target="_blank"
+          href="/r/6f98c362-2bfc-4da8-848e-b1e5ca1aa103"
+          ><span data-i="trialAction">Start a free trial</span> <span aria-hidden="true">↗</span></a
+        >
+      </aside>
+    </main>
+  </body>
+</html>

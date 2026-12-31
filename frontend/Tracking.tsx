@@ -195,11 +195,15 @@ function insight(posts: Post[]) {
 
 function Funnel({
   posts,
+  planCents,
   open,
   iterate,
-}: Pick<TrackingProps, 'open' | 'iterate'> & { posts: Post[] }) {
+}: Pick<TrackingProps, 'open' | 'iterate'> & { posts: Post[]; planCents: number }) {
   const { clicks, leads, sales, revenue_cents } = totals(posts)
   const advice = insight(posts)
+  const epc = clicks ? money(revenue_cents / clicks) : '—'
+  const leadValue = leads ? money(revenue_cents / leads) : '—'
+  const coverage = planCents > 0 ? (revenue_cents / planCents).toFixed(1) + '×' : '—'
   const stages = [
     { icon: MousePointerClick, name: '链接点击', value: count(clicks), note: posts.length + ' 条追踪帖子' },
     { icon: UsersRound, name: '新增线索', value: count(leads), note: '线索 / 点击  ' + ratio(leads, clicks) },
@@ -225,6 +229,17 @@ function Funnel({
             {i < 3 && <ChevronRight className="gt-arrow" size={18} />}
           </div>
         ))}
+      </div>
+      <div className="gt-units" aria-label="买家单位经济指标">
+        <span>
+          单次点击产值（EPC） <b>{epc}</b>
+        </span>
+        <span>
+          单条线索均产值 <b>{leadValue}</b>
+        </span>
+        <span>
+          方案月费覆盖参考 <b>{coverage}</b>
+        </span>
       </div>
       <div className="gt-insight">
         <Lightbulb size={17} />
@@ -430,6 +445,17 @@ export function Tracking({ state, open, create, iterate }: TrackingProps) {
   const posts = days ? all.filter((p) => p.due >= +dateAt(today, 1 - days) && p.due < +dateAt(today, 1)) : all
   return (
     <div className="gt-page">
+      <section className="gt-separation" aria-label="会员、发布与订单">
+        <div><strong>工作室会员</strong>
+          <p>{state.workspace && state.billing ? (state.billing.plan ?? state.profile?.plan ?? 'ShareX')+' · '+({trial:'试用中',active:'订阅中',pending:'待付款',expired:'已到期',past_due:'欠费',canceled:'已取消',internal:'内部'}[state.billing.status])+' · '+(state.billing.access?'权益有效':'权益暂停') : '演示工作区'}</p>
+        </div>
+        <div><strong>内容交付</strong>
+          <p>近 500 条帖子 · 平台接收 {state.posts.filter(p=>p.status==='sent').length} · 人工确认 {state.posts.filter(p=>p.status==='done').length} · 待核实 {state.posts.filter(p=>p.status==='unknown').length}</p>
+        </div>
+        <div><strong>终端订单</strong>
+          <p>近 500 条帖子 · {totals(all).sales} 单 · {money(totals(all).revenue_cents)}。仅为归因记录，不能证明实收或履约。</p>
+        </div>
+      </section>
       <div className="gt-row">
         <div className="tabs" role="group" aria-label="统计类型">
           <button className={!analytics ? 'on' : ''} aria-pressed={!analytics} onClick={() => show(false)}>
@@ -479,7 +505,12 @@ export function Tracking({ state, open, create, iterate }: TrackingProps) {
           </p>
           {posts.length ? (
             <>
-              <Funnel posts={posts} open={open} iterate={iterate} />
+              <Funnel
+                posts={posts}
+                planCents={state.billing?.plan === 'Team' ? 19900 : 3900}
+                open={open}
+                iterate={iterate}
+              />
               <Comparison key={(state.workspace?.id ?? 'demo') + days} posts={posts} open={open} />
             </>
           ) : (

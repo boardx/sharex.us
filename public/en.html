@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Free LinkedIn & Xiaohongshu launch post generator | ShareX GTM Agent</title>
+    <meta
+      name="description"
+      content="Create bilingual posts, approve drafts and track results. Connect your own agent through MCP or the API on Solo or Team. Try ShareX free for 7 days."
+    />
+    <meta property="og:title" content="Free bilingual launch post generator | ShareX" />
+    <meta
+      property="og:description"
+      content="Adapt one product update for LinkedIn and Xiaohongshu. Start from four editable examples."
+    />
+    <meta property="og:url" content="https://sharex.us/en" />
+    <link rel="canonical" href="https://sharex.us/en" />
+
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/launch.css" />
+    <script defer src="/examples.js"></script>
+    <script defer src="/desk.js"></script>
+    <script defer src="/english.js"></script>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      button.primary {
+        width: 100%;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      input[type='checkbox'] {
+        display: inline;
+        width: auto;
+      }
+      dialog {
+        width: min(94%, 510px);
+        border: 0;
+        padding: 0;
+        border-radius: 22px;
+      }
+      dialog::backdrop {
+        background: #14133080;
+      }
+      dialog form {
+        max-height: 88vh;
+        overflow: auto;
+      }
+      code,
+      article {
+        overflow-wrap: anywhere;
+      }
+      code {
+        display: block;
+        padding: 16px;
+        background: #f4f3fc;
+        margin: 18px 0;
+      }
+      #pricing {
+        margin: 36px 0 48px;
+      }
+      #pricing > h2 {
+        font-size: 24px;
+      }
+      #pricing > p {
+        max-width: 78ch;
+      }
+      #pricing a,
+      #tools .keyGuide a {
+        color: #5039c5;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #plans {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+        gap: 14px;
+        margin: 20px 0 12px;
+      }
+      #plans article {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #e2e2ee;
+        gap: 12px;
+        padding: 22px;
+      }
+      #plans p,
+      #plans ul {
+        margin: 0;
+      }
+      #plans h2 {
+        font-size: 18px;
+      }
+      #plans strong {
+        font-size: 26px;
+        line-height: 1.25;
+      }
+      #plans ul {
+        padding-left: 18px;
+      }
+      #plans li::marker {
+        color: #6047d9;
+      }
+      #plans .preference {
+        color: #5039c5;
+        font-size: 14px;
+      }
+      #plans #plan-Solo {
+        border-color: #a69aff;
+      }
+      #plans button {
+        margin-top: auto;
+        white-space: normal;
+      }
+      #plans button:disabled {
+        cursor: default;
+      }
+      #plans .quote {
+        background: #f2efff;
+        color: #4934ad;
+      }
+      #plans .quote:hover {
+        background: #e8e3ff;
+      }
+      #pricing > small {
+        display: block;
+      }
+      #join .agentStart {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+      }
+      #join [type='checkbox'] {
+        margin-block: 6px;
+      }
+      #ticket select {
+        display: block;
+        font: inherit;
+        width: 100%;
+        padding: 9px;
+        margin: 8px 0 16px;
+        border: 1px solid #dbddea;
+        border-radius: 10px;
+        color: inherit;
+        background: #fcfcfe;
+      }
+      #tools .keyGuide {
+        max-width: 760px;
+        background: #f3f1ff;
+        padding: 16px 18px;
+        border-radius: 14px;
+      }
+      #tools .keyGuide code {
+        background: #fff;
+        margin: 10px 0;
+        padding: 10px;
+        border-radius: 8px;
+      }
+      #tools .keyGuide p {
+        margin: 6px 0;
+      }
+      .save .primary {
+        width: auto;
+      }
+      #notice {
+        position: sticky;
+        top: 0;
+        background: #fff4da;
+        z-index: 1;
+        padding: 12px;
+      }
+      #saved {
+        display: grid;
+        gap: 12px;
+        margin: 20px 0;
+      }
+      #saved p {
+        white-space: pre-wrap;
+      }
+      #preview textarea {
+        font-size: 15px;
+        margin: 8px 0;
+      }
+      #preview article {
+        padding: 14px;
+      }
+      #preview .bar {
+        flex-wrap: wrap;
+      }
+      .intro {
+        padding-top: 36px;
+      }
+      nav a:first-child {
+        display: inline;
+      }
+      #login {
+        font-weight: 600;
+      }
+      #terms {
+        display: block;
+        margin-top: 10px;
+      }
+      #terms a {
+        text-decoration: underline;
+      }
+      #workspace {
+        margin-top: 24px;
+      }
+      @media (max-width: 520px) {
+        header {
+          min-height: 65px;
+          height: auto;
+          flex-wrap: wrap;
+          gap: 6px;
+          padding-block: 12px;
+        }
+        .bar {
+          flex-wrap: wrap;
+        }
+        .primary {
+          white-space: normal;
+        }
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          gap: 10px;
+        }
+      }
+      #tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        border-bottom: 1px solid #dedfec;
+        padding: 12px 0;
+      }
+      #tabs button,
+      #tools button,
+      #saved button {
+        padding: 8px 12px;
+        border-radius: 9px;
+        background: #f1efff;
+        margin: 3px;
+        white-space: normal;
+      }
+      #tabs button[aria-pressed='true'] {
+        background: #5943cf;
+        color: white;
+      }
+      #tools {
+        padding: 22px 0;
+      }
+      #tools h2 {
+        font-size: 22px;
+        margin: 0 0 15px;
+      }
+      #tools label,
+      #saved label {
+        display: block;
+        margin-block: 10px;
+        max-width: 760px;
+      }
+      #tools select,
+      #saved select {
+        font: inherit;
+        display: block;
+        margin: 6px 0;
+        max-width: 100%;
+        min-width: 150px;
+        padding: 10px;
+        background: white;
+        color: #262243;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+      }
+      #tools article,
+      #tools p,
+      #tools summary,
+      #saved details {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      #tools article {
+        margin: 8px 0;
+      }
+      #saved small {
+        display: block;
+        margin: 10px 0;
+      }
+      #guide {
+        margin: 32px 0;
+      }
+      #guide a,
+      footer a {
+        color: #5237c5;
+      }
+      #guide h2 {
+        font-size: 22px;
+      }
+      #guide p {
+        max-width: 750px;
+      }
+      .member main {
+        display: flex;
+        flex-direction: column;
+      }
+      .member #workspace {
+        order: -1;
+      }
+      .member .intro {
+        display: none;
+      }
+      .member #notice {
+        order: -2;
+      }
+      .dayStrip { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 }
+      #tools .dayStrip button { margin: 0; border: 1px solid #d7d7eb; padding: 8px; border-radius: 8px }
+      #trialValue { border:1px solid #ddd8f7; border-radius:16px; background:#f7f6ff; padding:18px; margin:14px 0 }
+      #trialValue h3 { margin:0 0 10px; font-size:18px }
+      #trialValue button { margin-right:12px; max-width:100%; white-space:normal }
+    </style>
+    <link rel="alternate" hreflang="en" href="https://sharex.us/en" />
+    <link rel="alternate" hreflang="zh-CN" href="https://sharex.us/zh" />
+    <link rel="alternate" hreflang="x-default" href="https://sharex.us/launch" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/en"><img src="/mark.svg" width="32" height="32" alt="" />ShareX</a>
+      <nav>
+        <a href="#pricing">Pricing</a><a id="zh" href="/?lang=zh">中文</a
+        ><button id="login" class="workspace">Sign in</button>
+      </nav>
+    </header>
+    <main>
+      <div id="notice" role="alert" hidden></div>
+      <section class="intro">
+        <div class="kicker">SHAREX · GTM AGENT</div>
+        <h1>One update. <em>Two ready-to-edit posts.</em></h1>
+        <p>
+          Pick an example to edit an English LinkedIn post and a Chinese Xiaohongshu note. Sign up only when you want to save both privately.
+        </p>
+      </section>
+      <div class="examples" aria-label="Launch examples">
+        <span>Preview a draft</span><button type="button" data-example="studio">AI studio</button><button type="button" data-example="saas">SaaS update</button
+        ><button type="button" data-example="shop">New product</button
+        ><button type="button" data-example="service">Consulting</button>
+      </div>
+      <section class="editor">
+        <form id="brief">
+          <div class="bar">
+            <label for="update">What changed for your customers?</label
+            ><button type="button" class="quiet" id="sample">Try an example</button>
+          </div>
+          <textarea
+            id="update"
+            required
+            rows="3"
+            maxlength="700"
+            placeholder="Clients can now reschedule a booking without emailing their consultant."
+          ></textarea>
+          <div class="pair">
+            <label>Audience<input id="audience" maxlength="120" placeholder="Consultants" /></label
+            ><label>Next step<input id="goal" maxlength="100" placeholder="Try rescheduling" /></label>
+          </div>
+          <button class="primary" id="generate">Draft both posts →</button
+          ><small>Free preview · No credit card · No automatic publishing</small>
+          <p class="note">
+            Use public information only. Cloudflare Workers AI processes your brief.
+            <a href="/policies-en#privacy">Privacy</a>
+          </p>
+        </form>
+        <div class="output" id="preview">
+          <div class="bar"><b id="caption">Example · Booking software</b><span id="type">Preview</span></div>
+          <article>
+            <div class="bar">
+              <h2><i>in</i>LinkedIn</h2>
+              <button class="quiet" data-copy="linkedin">Copy</button>
+            </div>
+            <textarea id="linkedin" aria-label="LinkedIn post" rows="4" maxlength="2900">
+A calendar change used to mean a whole thread of emails. Now clients can pick a new time on the booking page. Try it the next time a meeting moves.</textarea>
+          </article>
+          <article>
+            <div class="bar">
+              <h2><i>小</i>Xiaohongshu · Chinese</h2>
+              <button class="quiet" data-copy="xiaohongshu">Copy</button>
+            </div>
+            <textarea id="xiaohongshu" aria-label="Xiaohongshu post" rows="3" maxlength="920" lang="zh">
+客户临时要改期，还在来回发消息？现在打开预约页就能自己选新时间，顾问也能少回几封邮件。</textarea>
+          </article>
+          <div role="status" id="feedback"></div>
+        </div>
+      </section>
+      <section class="save">
+        <div>
+          <h2>Which post brings customers back?</h2>
+          <p>Save private drafts and add a separate tracking link to each post.</p>
+          <small>Free for 7 days, no card required. Solo includes MCP and API access for $39/month if you subscribe.</small>
+        </div>
+        <a class="primary" id="save" rel="nofollow" href="/r/6f98c362-2bfc-4da8-848e-b1e5ca1aa103"
+          >Start free trial →</a
+        >
+      </section>
+      <details id="channelAccess">
+        <summary>Can I publish to LinkedIn or WeChat?</summary>
+        <p>Save drafts without connecting an account. A subscription does not grant posting permission.</p>
+        <ul>
+          <li>LinkedIn supports public text posts on an authorized personal profile. For company pages, copy the text and publish manually.</li>
+          <li>WeChat requires a separate Official Account article, draft and publishing permissions, and a permanent cover image ID. Check the final result in WeChat. Personal chats and Moments are unsupported.</li>
+          <li>For Xiaohongshu, copy your draft into the official app.</li>
+        </ul>
+        <p>To schedule a supported post, open Channels in your workspace, verify the target account, then review and approve the post. You can also choose Manual.</p>
+      </details>
+      <section id="workspace" hidden>
+        <div class="bar">
+          <h2 id="account"></h2>
+          <button class="quiet" id="refresh">Refresh billing</button>
+        </div>
+        <p id="access"></p>
+        <section id="trialValue" aria-label="Trial progress" hidden></section>
+        <button id="portal" class="quiet" hidden>Manage subscription & invoices</button>
+        <div id="tabs"></div>
+        <section id="tools"></section>
+        <div id="saved"></div>
+      </section>
+      <section id="guide">
+        <a href="/launch-tracker">Build campaign links and calculate signup conversion →</a>
+        <h2>Launch across markets</h2>
+        <p>
+          Start with a customer problem, describe what changed and give readers one next step. Use a separate
+          link for each audience so you can compare clicks with actual trials.
+        </p>
+        <a href="/launch-playbook">LinkedIn and Xiaohongshu launch templates →</a> ·
+        <a href="/agent-api">Connect an agent with MCP or the API →</a>
+      </section>
+      <details>
+        <summary>Email preferences and support</summary>
+        <p>
+          Contact <a href="mailto:support@sharex.us">support@sharex.us</a> for account help. For product news,
+          <a href="mailto:hello@sharex.us?subject=Subscribe">request an invitation</a>. A separate
+          confirmation is required before any marketing.
+          <a href="mailto:hello@sharex.us?subject=Unsubscribe">Opt out</a> at any time. Never include
+          credentials or card details.
+        </p>
+      </details>
+      <section id="pricing">
+        <h2>Plans for your workspace</h2>
+        <p>
+          Solo and Team both include <a href="/agent-api">MCP and API access</a>. Your agent can submit drafts
+          for your approval. Sending a draft you already wrote uses no ShareX AI requests.
+        </p>
+        <p>Try it for 7 days with up to 5 AI requests per day. No card required. The trial ends without a charge.</p>
+        <div id="plans"></div>
+        <small>Prices in USD per workspace. Monthly billing starts when you pay and renews until you cancel.
+          Your AI requests are shared across the web, scheduled tasks, MCP and API. Other providers may charge separately.</small>
+      </section>
+      <dialog id="dialog">
+        <form id="join">
+          <div class="bar">
+            <h2 id="title"></h2>
+            <button type="button" id="close">Close</button>
+          </div>
+          <div id="new">
+            <p id="import" role="status"></p>
+            <button type="button" id="reviewImport" class="quiet" hidden>Review drafts before signup</button>
+            <p id="trialTerms"></p>
+            <label>Workspace name<input id="name" maxlength="50" required /></label
+            ><label
+              >Website for tracking links (optional)<input
+                type="text" inputmode="url" maxlength="1500"
+                id="destination"
+                placeholder="example.com"
+            /></label>
+            <label class="agentStart"><input id="agentSetup" type="checkbox" /> Connect my agent via MCP or API after signup</label>
+            <button type="button" id="askPlan" class="quiet">Ask about this plan</button>
+            <label id="terms"
+              ><input id="consent" required type="checkbox" /> I agree to the
+              <a target="_blank" href="/policies-en#terms">Terms</a> and
+              <a target="_blank" href="/policies-en#privacy">Privacy Policy</a>.</label
+            >
+          </div>
+          <label id="existing" hidden
+            >Workspace key<input type="password" id="key" autocomplete="current-password"
+          /></label>
+          <p id="error" role="alert"></p>
+          <button class="primary" id="submit">Create workspace</button>
+        </form>
+      </dialog>
+      <dialog id="recovery">
+        <form method="dialog">
+          <h2>Save your sign-in key</h2>
+          <p>
+            This is your only sign-in credential. Store it in your password manager before continuing. Never
+            share it.
+          </p>
+          <code id="secret"></code><label><input required type="checkbox" /> I have saved my key</label
+          ><button class="primary">Enter workspace</button>
+        </form>
+      </dialog>
+      <dialog id="support" aria-labelledby="supportTitle">
+        <form id="ticket">
+          <div class="bar">
+            <h2 id="supportTitle">Contact support</h2>
+            <button type="button" id="dismiss">Close</button>
+          </div>
+          <label>Reply email<input id="email" type="email" maxlength="200" required /></label
+          ><label
+            >Topic
+            <select id="category">
+              <option value="help">Workspace help</option>
+              <option value="billing">Billing</option>
+              <option value="platform">Platform quote</option>
+            </select></label
+          ><label
+            >Message<textarea
+              id="message"
+              maxlength="1500"
+              required
+              rows="5"
+              placeholder="Do not include keys, passwords or card details."
+            ></textarea></label>
+          <small>Leave out passwords, API keys and payment details.</small>
+          <label
+            ><input type="checkbox" required /> I agree to ShareX using this information to respond.</label
+          >
+          <p id="ticketStatus" role="status"></p>
+          <button id="send" class="primary">Send request</button>
+        </form>
+      </dialog>
+    </main>
+    <footer>
+      <a href="mailto:hello@sharex.us">hello@sharex.us</a
+      ><a href="mailto:support@sharex.us">support@sharex.us</a> <a href="/en?support=1">Support</a>
+      <a href="/en">ShareX</a><a href="/agent-api">MCP &amp; API</a><a href="/policies-en#terms">Terms</a
+      ><a href="/policies-en#privacy">Privacy</a>
+    </footer>
+  </body>
+</html>

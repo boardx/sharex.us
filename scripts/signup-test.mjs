@@ -11,6 +11,8 @@ try {
   const button = (name) => p.getByRole('button', { name, exact: true })
   await p.goto(url + '/?start=1')
   await p.locator('.wc-form').waitFor()
+  assert.match(await p.locator('.wc-pricing').innerText(), /Solo 每月 \$39/)
+  assert.equal(await p.locator('.wc-start [name=start]:checked').inputValue(), 'web')
   await p.screenshot({ path: '.local/signup.png' })
   const prompt = '新产品上线，帮助客户管理预约。'
   for (const [name, value] of Object.entries({
@@ -48,6 +50,7 @@ try {
   await p.getByText(/7 天免费试用 · 到期日/).waitFor()
   const state = await (await p.request.get(url + '/api/state')).json()
   assert.equal(state.billing.status, 'trial')
+  assert.equal(state.profile.plan, 'Solo')
   assert.ok(!state.billing.ready)
   assert.ok(await button('暂未开放收款').first().isDisabled())
   await button('联系支持').click()

@@ -165,6 +165,7 @@ export function Calendar({ posts, date, setDate, create, open, channel, setChann
         p.content.toLowerCase().includes(q.trim().toLowerCase()),
     )
     .sort((a, b) => a.due - b.due)
+  const period = visible.filter(p => p.due >= +start && p.due < +dateAt(start, count))
   const move = (dir: number) =>
     setDate(month ? new Date(date.getFullYear(), date.getMonth() + dir, 1) : dateAt(date, dir * 7))
   const active = !!channel || !!status || !!q
@@ -209,6 +210,9 @@ export function Calendar({ posts, date, setDate, create, open, channel, setChann
           </div>
         </div>
       </div>
+      <p className="calendarSummary" role="status">
+        {Intl.DateTimeFormat().resolvedOptions().timeZone} · 当前范围 {period.length} 条 · 已排期 {period.filter(p=>p.status==='scheduled').length} 条 · 待处理 {period.filter(p=>['manual','failed','unknown'].includes(p.status)).length} 条
+      </p>
       {(filter || active) && (
         <div className="filterBar">
           <div className="query">

@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双语发布稿 · 隔离购买演练</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5fc;color:#201e36;font:16px/1.65 system-ui,sans-serif}main{max-width:720px;margin:5vh auto;padding:22px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{font-weight:750}small{color:#5d5677}article{background:white;border:1px solid #dedcef;border-radius:20px;padding:clamp(18px,5vw,38px);margin:22px 0}h1{line-height:1.25;font-size:clamp(26px,5vw,38px);margin:12px 0}strong{font-size:24px}button,a{font:inherit;font-weight:600;border-radius:10px;background:#4d3bb4;color:white;padding:12px 16px;border:0;cursor:pointer;text-decoration:none}button.secondary{background:#eeebff;color:#4635a3}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}section{border-top:1px solid #e7e3f6;padding:16px 0}p[role=status]{color:#493687}li{margin:6px 0}
+</style>
+<main><header>Studio 01 <small>本地模拟 · 不收款，不发布</small></header>
+<label>我的模拟订单　<select id="order" style="font:inherit;padding:8px"><option value="launch">01 · 产品更新</option><option value="followup">02 · 预约提醒</option></select></label>
+<article><small>01 / 02　核对交付内容</small><h1>预约助手 · 双语发布稿</h1>
+<p>一份可编辑的文案包，按所选订单独立领取，模拟有效期 24 小时。</p>
+<ul><li>LinkedIn 英文短帖一篇</li><li>微信公众号中文标题和正文一份</li><li>付款确认后在本页领取 TXT 文件</li></ul>
+<footer><strong>US$25 <small>一次性</small></strong><button id="review" hidden>核对订单</button></footer>
+<p>这是工作室出售给客户的内容包，不含 ShareX 会员或代发服务。</p>
+<section id="checkout" hidden><h2>02 / 02　模拟结账</h2><p>收款方为 Studio 01。合计 US$25，不自动续费。</p>
+<footer><button id="pay">模拟支付 US$25</button><button id="cancel" class="secondary">取消</button></footer></section>
+<section id="delivery" hidden><h2>文案包已交付</h2><pre id="copy"></pre><button id="download">下载双语文案</button></section>
+<p role="status" id="message"></p><button class="secondary" id="refresh">查询交付状态</button></article>
+<small>仅供测试。所有订单均为合成数据，无需联系方式或银行卡。</small></main>
+<script>
+const by=id=>document.getElementById(id)
+const show=(id,on)=>by(id).hidden=!on
+function review(on){show('checkout',on);show('review',!on)}
+by('review').onclick=()=>review(true)
+by('cancel').onclick=()=>{review(false);by('message').textContent='已取消，未支付。'}
+async function check(action){
+ const order=by('order').value
+ const query='?order='+encodeURIComponent(order)
+ const controls=['order','refresh','pay','download']
+ controls.forEach(id=>by(id).disabled=true)
+ for(const id of ['review','checkout','delivery'])show(id,false)
+ by('copy').textContent=''
+ by('message').textContent='正在核对订单…'
+ try{
+   if(action==='pay' && !(await fetch('/simulate'+query,{method:'POST'})).ok)throw Error()
+   const r=await fetch('/receipt'+query,{cache:'no-store'})
+   if(!r.ok)throw Error()
+   const x=await r.json()
+   if(x.state==='delivered' && x.text){
+     by('message').textContent='模拟付款已核实 · 领取截止 '+new Date(x.until).toISOString()
+     by('copy').textContent=x.text
+     show('delivery',true)
+     if(action==='download'){
+       const link=document.createElement('a')
+       link.href=URL.createObjectURL(new Blob([x.text],{type:'text/plain;charset=utf-8'}))
+       link.download='studio-'+order+'.txt'
+       link.click()
+       setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+     }
+   }else if(x.state==='expired'){
+     by('message').textContent='领取已过期。请联系工作室重新开放领取，无需再次付款。'
+   }else if(x.state==='revoked'){
+     by('message').textContent='领取已撤销。请联系工作室核实，勿重复付款。'
+   }else if(x.state==='unpaid' && action==='read'){
+     review(false)
+     by('message').textContent='未确认付款，文案尚未交付。'
+   }else throw Error()
+ }catch{
+   by('message').textContent='状态待核，请查询交付状态，勿重复付款。'
+ }finally{controls.forEach(id=>by(id).disabled=false)}
+}
+by('order').onchange=by('refresh').onclick=()=>check('read')
+by('pay').onclick=()=>check('pay')
+by('download').onclick=()=>check('download')
+check('read')
+</script></html>
