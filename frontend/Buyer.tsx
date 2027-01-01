@@ -5,6 +5,7 @@ import {
   BadgeDollarSign,
   CheckCircle2,
   Clock3,
+  Download,
   Layers3,
   RefreshCw,
   ShieldCheck,
@@ -19,8 +20,9 @@ import {
   type BuyerPersonaId,
   type BuyerRoundCheck,
 } from '../src/buyer'
+import { buildMonthlyReviewMarkdown } from '../src/kits'
 import type { State } from '../src/shared'
-import { api } from './ui'
+import { api, toast } from './ui'
 import './buyer.css'
 
 const actionLabels: Record<BuyerAction, string> = {
@@ -127,6 +129,26 @@ export default function BuyerBoard({
             </p>
           </div>
           <div className="byHeroActions">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                const md = buildMonthlyReviewMarkdown(
+                  report,
+                  state.workspace?.name ?? state.profile?.name ?? '演示工作区',
+                )
+                const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+                const link = document.createElement('a')
+                link.href = URL.createObjectURL(blob)
+                link.download = 'sharex-monthly-review.md'
+                link.click()
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+                toast('已导出月度 GTM 体检复盘报告')
+              }}
+            >
+              <Download size={14} />
+              导出月度复盘 (.md)
+            </button>
             {!state.workspace ? (
               <button className="btn primary" onClick={() => act('signup')}>
                 <Sparkles size={15} />

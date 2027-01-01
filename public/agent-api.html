@@ -60,6 +60,13 @@
         </p>
         <pre><code>codex mcp add sharex --url https://sharex.us/mcp --bearer-token-env-var SHAREX_DRAFT_KEY</code></pre>
         <p>
+          For Claude Code CLI or JSON-based MCP clients (Cursor, Windsurf, Claude Desktop), connect directly over Streamable HTTP without any local bridge wrapper:
+        </p>
+        <pre><code>claude mcp add --transport http sharex https://sharex.us/mcp --header "Authorization: Bearer $SHAREX_DRAFT_KEY"</code></pre>
+        <p>
+          Submitting pre-written drafts via <code>submit_drafts</code> consumes <strong>0 ShareX AI generation runs</strong>, and scoped <code>sxa_</code> keys created during the 7-day trial continue working seamlessly when you subscribe to Solo ($39/month) or Team ($199/month).
+        </p>
+        <p>
           Start a new Codex session in the same environment. Check that the two draft tools appear.
           Try asking “Save ‘Clients can now reschedule directly’ as a private LinkedIn draft in ShareX.”
           Look in Drafts to verify the result.

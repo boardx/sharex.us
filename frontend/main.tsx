@@ -34,9 +34,9 @@ import {
   ClipboardList,
 } from 'lucide-react'
 import { getChannel } from '../src/channels'
-import type { Brief } from '../src/offline'
+import { type Brief, offline as offlineDraft } from '../src/offline'
 import { personas, playbooks, getPersona, type PersonaId } from '../src/playbooks'
-import { landing, publishCopy, type State, type Post, type Item } from '../src/shared'
+import { landing, normalizeLandingInput, publishCopy, type State, type Post, type Item } from '../src/shared'
 import { Platform, Modal, api, toast, message, Art, StatusLabel, dateAt } from './ui'
 import { Calendar, Rows } from './Calendar'
 import { Compose } from './Compose'
@@ -553,6 +553,45 @@ function App() {
               billing={() => go('pricing')}
               keys={() => go('keys')}
               editProfile={() => show('profile')}
+              openBuyer={() => go('buyer')}
+              quickDraft={async () => {
+                if (!state.profile) return
+                const channels = ['xiaohongshu', 'linkedin']
+                const seedBrief: Brief = {
+                  prompt: state.profile.prompt,
+                  audience: state.profile.audience,
+                  goal: state.profile.goal,
+                  campaign: state.profile.name + ' · 首周获客测试',
+                  destination: state.profile.destination || '',
+                  channels,
+                  language: 'auto',
+                  tone: '专业简洁',
+                  brand: state.profile.brand || '',
+                }
+                try {
+                  let generated: { variants: Record<string, string> }
+                  try {
+                    generated = await api<{ variants: Record<string, string> }>('/api/generate', seedBrief)
+                  } catch {
+                    generated = offlineDraft(seedBrief)
+                  }
+                  const due = Date.now() + 3600000
+                  const batch: Item[] = channels.map((ch) => ({
+                    id: crypto.randomUUID(),
+                    channel: ch,
+                    campaign: seedBrief.campaign || '',
+                    destination: seedBrief.destination || '',
+                    content: (generated.variants[ch] || seedBrief.prompt).trim(),
+                    due,
+                    connection: null,
+                  }))
+                  await api('/api/posts', { approved: false, items: batch })
+                  await refresh()
+                  notify('已生成 2 篇中英双语私密草稿，可在草稿箱或日历点击审核排期')
+                } catch (err) {
+                  notify(message(err))
+                }
+              }}
               hide={() => setHideStarter(true)}
             />
           )}
@@ -883,7 +922,7 @@ function App() {
               const f = new FormData(e.currentTarget)
               const txt = (k: string) => String(f.get(k) ?? '').trim()
               run(async () => {
-                const destination = landing(txt('destination'))
+                const destination = landing(normalizeLandingInput(txt('destination')))
                 await api('/api/profile', {
                   name: txt('name'),
                   prompt: txt('prompt'),

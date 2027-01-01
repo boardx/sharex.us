@@ -64,6 +64,12 @@ export function previewTargetUrl(p: {
     return ''
   }
 }
+export function normalizeLandingInput(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  if (/^[a-z0-9.-]+\.[a-z]{2,63}(?:[/?#].*)?$/i.test(trimmed)) return 'https://' + trimmed
+  return trimmed
+}
 export function landing(raw: string): string {
   if (!raw) return ''
   const error = '请使用公开 HTTPS 落地页，不能包含账号、密码、内网地址或嵌套追踪链接'

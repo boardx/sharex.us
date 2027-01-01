@@ -15,7 +15,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { amounts, day, landing, type State, type Profile } from '../src/shared'
+import { amounts, day, landing, normalizeLandingInput, type State, type Profile } from '../src/shared'
 import { personas, type Persona } from '../src/playbooks'
 import { api, Modal } from './ui'
 import './welcome.css'
@@ -94,17 +94,19 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
     const data = new FormData(event.currentTarget)
     const text = (name: string) => String(data.get(name) ?? '').trim()
     const name = text('name'),
-      audience = text('audience'),
-      prompt = text('prompt'),
-      goal = text('goal'),
+      audience = text('audience') || '潜在客户与早期买家',
+      prompt = text('prompt') || `${name} · 准备首次产品与服务发布`,
+      goal = text('goal') || '访问页面了解并开始试用',
       brand = text('brand')
-    if (!name || !audience || !prompt || !goal)
-      return setError('请填写工作区名称、目标受众、产品介绍和目标。')
+    if (!name) return setError('请填写工作区名称。')
     if (!data.has('consent')) return setError('请阅读并同意服务条款与隐私政策。')
     setBusy(true)
     setError('')
     try {
-      const destination = landing(text('destination'))
+      const normalizedDest = normalizeLandingInput(text('destination'))
+      const destField = event.currentTarget.elements.namedItem('destination') as HTMLInputElement | null
+      if (destField && normalizedDest) destField.value = normalizedDest
+      const destination = landing(normalizedDest)
       const result = await api<Signup>('/api/signup', {
         name,
         plan: initialPlan,
@@ -241,7 +243,7 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
         if (!busy) close()
       }}
     >
-      <form ref={formRef} className="wc-form" onSubmit={submit} autoComplete="off">
+      <form ref={formRef} className="wc-form" onSubmit={submit} autoComplete="off" noValidate>
         <div className="wc-line wc-trial">
           <Sparkles size={17} />
           <strong>免费试用 7 天</strong>
@@ -307,11 +309,10 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
           </p>
         </fieldset>
         <label>
-          产品介绍
+          产品介绍 <small>选填，可进入后补充</small>
           <textarea
             name="prompt"
             defaultValue={preview?.prompt}
-            required
             maxLength={1800}
             rows={3}
             placeholder="例如，我们为小团队提供在线预约工具，支持多时区排班和自动提醒。"
@@ -319,22 +320,20 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
         </label>
         <div className="wc-pair">
           <label>
-            目标受众
+            目标受众 <small>选填</small>
             <input
               name="audience"
               defaultValue={preview?.audience}
               maxLength={240}
-              required
               placeholder="例如，独立咨询顾问"
             />
           </label>
           <label>
-            推广目标
+            推广目标 <small>选填</small>
             <input
               name="goal"
               defaultValue={preview?.goal}
               maxLength={160}
-              required
               placeholder="例如，预约产品演示"
             />
           </label>
@@ -349,6 +348,10 @@ export function Welcome({ close, registered, initialPlan, initialPersona }: Welc
             spellCheck={false}
             autoCapitalize="none"
             placeholder="https://example.com/demo"
+            onBlur={(e) => {
+              const next = normalizeLandingInput(e.currentTarget.value)
+              if (next !== e.currentTarget.value) e.currentTarget.value = next
+            }}
           />
         </label>
         <input type="hidden" name="brand" />
@@ -388,6 +391,8 @@ type StarterProps = {
   billing: () => void
   keys: () => void
   editProfile?: () => void
+  quickDraft?: () => Promise<void>
+  openBuyer?: () => void
   hide: () => void
 }
 
@@ -400,8 +405,11 @@ export function Starter({
   billing,
   keys,
   editProfile,
+  quickDraft,
+  openBuyer,
   hide,
 }: StarterProps) {
+  const [drafting, setDrafting] = useState(false)
   const active = state.posts.filter((p) => p.status !== 'cancelled')
   const count = (status: string) => active.filter((p) => p.status === status).length
   const submitted = active.some((p) => p.status === 'sent' || p.status === 'done')
@@ -502,11 +510,35 @@ export function Starter({
           </button>
         ))}
       </div>
-      <button className="wc-line wc-api" onClick={keys}>
-        <Bot size={16} />
-        {state.keys?.length ? '管理 Agent 密钥' : '通过 MCP 或 API 连接 Agent'}
-        <ChevronRight size={14} />
-      </button>
+      <div className="wc-quickRow">
+        {!active.length && quickDraft && (
+          <button
+            type="button"
+            className="btn primary wc-quickBtn"
+            disabled={drafting}
+            onClick={() => {
+              if (drafting) return
+              setDrafting(true)
+              quickDraft().finally(() => setDrafting(false))
+            }}
+          >
+            <Sparkles size={15} />
+            {drafting ? '正在生成首组草稿…' : '一键生成首组双语草稿'}
+          </button>
+        )}
+        <button type="button" className="wc-line wc-api" onClick={keys}>
+          <Bot size={16} />
+          {state.keys?.length ? '管理 Agent 密钥' : '通过 MCP 或 API 连接 Agent'}
+          <ChevronRight size={14} />
+        </button>
+        {openBuyer && (
+          <button type="button" className="wc-line wc-api" onClick={openBuyer}>
+            <ChartNoAxesCombined size={15} />
+            买家价值与回本体检
+            <ChevronRight size={14} />
+          </button>
+        )}
+      </div>
     </section>
   )
 }

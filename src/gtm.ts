@@ -41,8 +41,14 @@ export async function attribution(db: D1Database, req: Request, url: URL) {
   if (!id || !['GET', 'HEAD'].includes(req.method)) return error()
   // The destination is set in the workspace and fixed upon approval, never taken from the public request.
   const where = "WHERE id=? AND destination<>'' AND status IN ('sending','sent','unknown','manual','done')"
+  const purpose = `${req.headers.get('sec-purpose') || ''} ${req.headers.get('purpose') || ''} ${req.headers.get('x-moz') || ''}`
+  const isPreviewOrBot =
+    /prefetch|preview/i.test(purpose) ||
+    /^whatsapp\/|bot|spider|crawler|preview|facebookexternalhit|meta-externalagent|cardyb|http\.rb/i.test(
+      req.headers.get('user-agent') || '',
+    )
   const query =
-    req.method === 'GET' && !req.headers.get('sec-purpose')?.includes('prefetch')
+    req.method === 'GET' && !isPreviewOrBot
       ? 'UPDATE posts SET clicks=clicks+1 ' + where + ' RETURNING destination,channel,campaign'
       : 'SELECT destination,channel,campaign FROM posts ' + where
   const row = await db

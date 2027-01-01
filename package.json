@@ -23,7 +23,10 @@
     "billing:check": "node scripts/billing-check.mjs",
     "audit:team": "node --import tsx scripts/audit-team.mjs",
     "audit:buyer": "node --import tsx scripts/audit-buyer-100.mjs",
+    "audit:sprint": "node --import tsx scripts/audit-sprint-330.mjs",
     "e2e:buyer": "npm run build && node --import tsx scripts/e2e-buyer-suite.mjs --phase=final",
+    "e2e:channels": "npm run build && node --import tsx scripts/e2e-all-channels.mjs",
+    "funnel": "node scripts/funnel-diagnose.mjs",
     "team:browser": "node scripts/team-test.mjs",
     "growth": "node scripts/growth.mjs",
     "team:report": "node --import tsx scripts/team-report.mjs"

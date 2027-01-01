@@ -12,7 +12,7 @@ import {
 import { channels, getChannel, directContentError } from '../src/channels'
 import { type Brief, type Generation, offline } from '../src/offline'
 import { playbooks, experimentAngles, darkSocialCues, hasDarkSocialCue, type Playbook } from '../src/playbooks'
-import { type State, type Item, type Post, landing, publishCopy } from '../src/shared'
+import { type State, type Item, type Post, landing, normalizeLandingInput, publishCopy } from '../src/shared'
 import { Platform, Modal, api, toast, message, when } from './ui'
 
 type Props = {
@@ -148,16 +148,18 @@ export function Compose({
   }
   const link = (id: string) => state.connections.find((c) => c.channel === id)
   const auto = (id: string) => !manual.includes(id) && link(id)
-  const items = (): Item[] =>
-    order.map((id) => ({
+  const items = (): Item[] => {
+    const cleanDest = normalizeLandingInput(brief.destination ?? '')
+    return order.map((id) => ({
       id: ids[id],
       channel: id,
       campaign: brief.campaign?.trim() || '',
-      destination: brief.destination?.trim() || '',
+      destination: cleanDest,
       content: generation!.variants[id].trim(),
       due: new Date(due).getTime(),
       connection: auto(id) ? link(id)!.id : null,
     }))
+  }
   async function save(approved: boolean) {
     const batch = items()
     for (const p of batch) {
@@ -179,14 +181,17 @@ export function Compose({
   }
   async function config(stop: boolean) {
     if (!state.workspace) return login()
-    if (!stop) landing(brief.destination?.trim() || '')
-    await api('/api/routine', stop ? { stop: true } : { ...brief, next: +new Date(due), days })
+    const cleanDest = normalizeLandingInput(brief.destination ?? '')
+    if (!stop) landing(cleanDest)
+    await api('/api/routine', stop ? { stop: true } : { ...brief, destination: cleanDest, next: +new Date(due), days })
     await refresh()
     close()
     requestAnimationFrame(() => toast(stop ? '周期创作已停止' : '周期创作已开启，生成结果将在草稿箱等待审核'))
   }
   async function draft(ai: boolean) {
-    landing(brief.destination?.trim() || '')
+    const cleanDest = normalizeLandingInput(brief.destination ?? '')
+    if (cleanDest !== (brief.destination ?? '')) update({ ...brief, destination: cleanDest })
+    landing(cleanDest)
     const variants = Object.fromEntries(order.map((id) => [id, brief.prompt]))
     if (!ai) {
       review({ source: 'template', note: '按渠道编辑文案。', variants })
@@ -230,6 +235,10 @@ export function Compose({
           onChange={(e) => {
             update({ ...brief, destination: e.target.value })
             setConfirm(false)
+          }}
+          onBlur={(e) => {
+            const clean = normalizeLandingInput(e.currentTarget.value)
+            if (clean !== brief.destination) update({ ...brief, destination: clean })
           }}
         />
       </label>

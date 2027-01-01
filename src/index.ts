@@ -357,7 +357,7 @@ async function api(request: Request, env: Env) {
     await db
       .prepare(
         `INSERT OR IGNORE INTO leads(email,plan,created,source_post)
-        VALUES(?,?,?,(SELECT id FROM posts WHERE id=? AND destination='https://sharex.us/?trial=1'
+        VALUES(?,?,?,(SELECT id FROM posts WHERE id=? AND destination IN ('https://sharex.us/?trial=1','https://sharex.us/?start=1','https://sharex.us/?team=1','https://sharex.us/?buyer=1','https://sharex.us/en?trial=1')
           AND status IN ('sent','manual','done','unknown') AND clicks>0))`,
       )
       .bind(

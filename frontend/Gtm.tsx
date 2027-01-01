@@ -17,48 +17,26 @@ import {
   Network,
 } from 'lucide-react'
 import { competitorComparisons } from '../src/buyer/personas'
+import { getChannel } from '../src/channels'
+import {
+  buildEventCurlSnippet,
+  buildMcpClientConfigs,
+  buildRestrictedBioPack,
+  computeTrialAssetReceipt,
+  landingCaptureSnippet,
+  serverEventSnippet,
+} from '../src/kits'
 import { amounts, previewTargetUrl, type State, type Post, type AgentScope } from '../src/shared'
 import { Modal, api, message, toast } from './ui'
 import './gtm.css'
 
 const mcpUrl = 'https://sharex.us/mcp'
+const mcpConfigs = buildMcpClientConfigs()
 const scopes: Record<AgentScope, string> = {
   draft: '生成并提交新草稿',
   report: '只读成效报表',
   event: '回传线索与成交',
 }
-
-const landingCaptureSnippet = `<!-- 放在客户落地页：捕获 sx_post 并写入隐藏表单字段，不存第三方 Cookie -->
-<script>
-(() => {
-  const id = new URLSearchParams(location.search).get('sx_post');
-  if (id && /^[0-9a-f-]{36}$/i.test(id)) sessionStorage.setItem('sx_post', id);
-  const saved = sessionStorage.getItem('sx_post');
-  if (!saved) return;
-  document.querySelectorAll('form').forEach((form) => {
-    if (form.querySelector('input[name="sx_post"]')) return;
-    const input = Object.assign(document.createElement('input'), {
-      type: 'hidden', name: 'sx_post', value: saved,
-    });
-    form.appendChild(input);
-  });
-})();
-</script>`
-
-const serverEventSnippet = `// 服务端核实表单或订单后回传（切勿在浏览器前端暴露 SHAREX_EVENT_KEY）
-await fetch('https://sharex.us/api/events', {
-  method: 'POST',
-  headers: {
-    Authorization: 'Bearer ' + process.env.SHAREX_EVENT_KEY,
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-    postId: req.body.sx_post,
-    eventId: 'sale:' + verifiedOrder.id, // 工作区内幂等去重，不含姓名邮箱
-    type: 'sale',
-    valueCents: verifiedOrder.amountUsdCents,
-  }),
-});`
 
 export function KeyManager({
   state,
@@ -133,6 +111,59 @@ export function KeyManager({
           在客户端的安全设置中配置请求头 <code>Authorization: Bearer &lt;专用密钥&gt;</code>。MCP 和 REST API
           使用同一套分权限密钥。请勿使用工作区登录密钥，或在对话、网页和公共代码中填写密钥。
         </p>
+        <details className="sxLinkPreview">
+          <summary>展开 Claude Code / Codex / Cursor 一键接入配置</summary>
+          <div className="stack" style={{ marginTop: 8 }}>
+            <div className="line spread">
+              <small>Claude Code CLI</small>
+              <button
+                type="button"
+                className="textBtn"
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(mcpConfigs.claudeCode)
+                    .then(() => toast('已复制 Claude Code MCP 命令'))
+                    .catch(() => toast('请手动选中命令复制'))
+                }
+              >
+                复制命令
+              </button>
+            </div>
+            <pre className="sxSnippet">{mcpConfigs.claudeCode}</pre>
+            <div className="line spread">
+              <small>Codex CLI</small>
+              <button
+                type="button"
+                className="textBtn"
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(mcpConfigs.codexCli)
+                    .then(() => toast('已复制 Codex MCP 命令'))
+                    .catch(() => toast('请手动选中命令复制'))
+                }
+              >
+                复制命令
+              </button>
+            </div>
+            <pre className="sxSnippet">{mcpConfigs.codexCli}</pre>
+            <div className="line spread">
+              <small>Cursor / 标准 JSON mcpServers</small>
+              <button
+                type="button"
+                className="textBtn"
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(mcpConfigs.cursorJson)
+                    .then(() => toast('已复制 mcpServers JSON 配置'))
+                    .catch(() => toast('请手动选中配置复制'))
+                }
+              >
+                复制 JSON
+              </button>
+            </div>
+            <pre className="sxSnippet">{mcpConfigs.cursorJson}</pre>
+          </div>
+        </details>
       </div>
       <p>
         试用、Solo 和 Team 均含 MCP 和 API。直接提交已有文稿不占 AI 起草次数。外部 Agent
@@ -325,6 +356,7 @@ export function Outcomes({
     }
   }
   const resolvedPreview = previewTargetUrl(p)
+  const isRestricted = getChannel(p.channel)?.linkPolicy === 'restricted'
   return (
     <div className="sxNote stack">
       {p.campaign && <b>活动 · {p.campaign}</b>}
@@ -333,7 +365,42 @@ export function Outcomes({
         <details className="sxLinkPreview">
           <summary>核对跳转归因参数（预览不增加点击数）</summary>
           <code className="sxCode">{resolvedPreview}</code>
+          {!guest && allowed && (
+            <div className="line" style={{ marginTop: 8, flexWrap: 'wrap', gap: 8 }}>
+              <button
+                type="button"
+                className="textBtn"
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(buildEventCurlSnippet(p.id))
+                    .then(() => toast('已复制此帖服务端转化回传 curl 示例'))
+                    .catch(() => toast('请前往 Agent API 页面查看示例'))
+                }
+              >
+                复制服务端回传 curl 示例
+              </button>
+              {isRestricted && (
+                <button
+                  type="button"
+                  className="textBtn"
+                  onClick={() =>
+                    navigator.clipboard
+                      .writeText(buildRestrictedBioPack(p).copyText)
+                      .then(() => toast('已复制主页简介专属短链与自报暗号'))
+                      .catch(() => toast('请手动复制专属短链'))
+                  }
+                >
+                  复制主页简介短链与暗号
+                </button>
+              )}
+            </div>
+          )}
         </details>
+      )}
+      {allowed && p.destination && !(p.clicks || 0) && (
+        <small>
+          尚未记录真实点击：上方静态参数预览不计点击；在原平台发出后可打开一次短链确认落地页正常可达。
+        </small>
       )}
       <div className="line sxValues">
         <span>点击 {p.clicks || 0}</span>
@@ -441,6 +508,7 @@ export function Pricing({
   const isOwner = bill?.status === 'internal'
   const active = bill?.status === 'active'
   const paid = active || bill?.status === 'past_due'
+  const assetReceipt = computeTrialAssetReceipt(state)
   const preferred = bill?.plan ?? (state.profile?.plan === 'Team' ? 'Team' : 'Solo')
   const date = (time: number) => new Date(time).toLocaleDateString('zh-CN')
   const summary = !bill
@@ -520,6 +588,19 @@ export function Pricing({
         试用、Solo 和 Team 都包含 MCP 和 API。网页与 Agent 共享工作区的 AI 起草额度，试用每天最多 5
         次。直接提交已有文稿不占起草次数，发布前由你审核。
       </p>
+      {bill?.status === 'trial' && assetReceipt.hasActiveAssets && (
+        <div className="sxNote trialAssetReceipt" role="status">
+          <b>当前试用已沉淀资产：</b>
+          已配置 {assetReceipt.trackedPosts} 条归因短链内容 · 累计 {assetReceipt.totalClicks} 次点击 ·{' '}
+          {assetReceipt.scopedKeysCount} 把受限 MCP/API 密钥。开启 Solo 或 Team 订阅后，原有短链、草稿与密钥原地保留零中断。
+        </div>
+      )}
+      {assetReceipt.feeCoverageMultiple >= 1 && (
+        <div className="sxNote" role="status">
+          <b>价值回本凭证：</b>当前工作区已归因业务销售额已达月费的{' '}
+          <b>{assetReceipt.feeCoverageMultiple.toFixed(1)}×</b>。
+        </div>
+      )}
       {bill?.mode === 'test' && <div className="warning">Stripe 测试环境 · 请勿输入真实支付信息。</div>}
       {!bill && returning && (
         <button className="btn" onClick={login}>
@@ -685,8 +766,14 @@ export function Pricing({
               <small style={{ display: 'block', marginTop: 4 }}>{item.verdict}</small>
             </div>
           ))}
+          <small style={{ display: 'block', paddingTop: 8, borderTop: '1px dashed var(--line, rgba(127,127,127,0.2))' }}>
+            代运营与顾问多客户建议：1–5 家客户可直接按每家独立 Solo（$39 USD / 月）工作区物理隔离即开即用；6 家以上或平台集成请点击上方 Platform「联系询价」。
+          </small>
         </div>
       </details>
+      <p className="sxNote">
+        支持 Visa / Mastercard / Amex 美元结算。订阅生效后可随时在 Stripe 账单门户自助下载正式 PDF Invoice 报销凭证，或取消下期自动续订。
+      </p>
       <p>
         24 个平台中，12 个可授权发送或提交，12
         个需要到平台后台完成。各渠道需自行授权，平台费用另计。线索和成交可手动登记或通过 API 回传。

@@ -502,10 +502,114 @@ try {
     }
   }
 
+  // E2E-13: Sprint 1 (R301–R310) Fast 1-Field + Bare-Domain Signup via /?buyer=1 Referral & 1-Click Starter Bilingual Drafts
+  const buyerReferralId = randomUUID()
+  const seedWsId = sql.prepare('SELECT id FROM workspaces LIMIT 1').get().id
+  sql
+    .prepare(
+      `INSERT INTO posts(id,workspace,channel,content,due,status,next_try,updated,created,campaign,destination,clicks)
+       VALUES(?,?,?,?,?,'done',?,?,?,'buyer-ref','https://sharex.us/?buyer=1',1)`,
+    )
+    .run(buyerReferralId, seedWsId, 'x', 'Buyer roundtable referral', Date.now(), Date.now(), Date.now(), Date.now())
+
+  const fastCtx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'zh-CN' })
+  const fastPage = await fastCtx.newPage()
+  fastPage.on('pageerror', (err) => pageErrors.push(err.message))
+  await fastPage.goto(`${origin}/?buyer=1&sx_post=${buyerReferralId}`)
+  await fastPage.getByRole('button', { name: '用我的业务数据免费试用' }).click()
+  await fastPage.locator('.wc-form').waitFor()
+  // Fill ONLY workspace name + bare domain without https:// (leaving prompt/audience/goal blank!)
+  await fastPage.locator('dialog [name=name]').fill('极速破零测试')
+  await fastPage.locator('dialog [name=destination]').fill('fastlaunch.example.com/try')
+  await fastPage.locator('dialog [name=consent]').check()
+  await fastPage.getByRole('button', { name: '开始免费试用' }).click()
+  await fastPage.locator('.wc-secret code').waitFor()
+  await fastPage.getByRole('button', { name: '我已保存，进入工作区' }).click()
+  await fastPage.locator('.wc-starter').waitFor()
+
+  // Verify 1-click Starter bilingual draft generation resolves 0-post trial drop-off!
+  await fastPage.getByRole('button', { name: '一键生成首组双语草稿' }).click()
+  await fastPage.locator('.wc-starter').getByText(/私密草稿 2 篇/).waitFor()
+  const fastMember = sql
+    .prepare('SELECT profile, source_post FROM members ORDER BY joined DESC LIMIT 1')
+    .get()
+  assert.equal(fastMember.source_post, buyerReferralId, 'Expected /?buyer=1 referral source_post to be preserved')
+  assert.equal(
+    JSON.parse(fastMember.profile).destination,
+    'https://fastlaunch.example.com/try',
+    'Expected bare domain to auto-normalize to https://',
+  )
+
+  // E2E-14 (Sprint 2 R311–R320): Verify Trial Asset Receipt on Pricing, Tracking 3-Step Onboard Kit & 7-Day Pilot Readout download
+  await fastPage.getByRole('button', { name: '方案与价格', exact: true }).click()
+  await fastPage.locator('.trialAssetReceipt').waitFor()
+  const priceText = await fastPage.locator('.pricePage').innerText()
+  assert.match(priceText, /当前试用已沉淀资产/)
+  assert.match(priceText, /PDF Invoice/)
+  assert.doesNotMatch(priceText, /\$499|年付|按年预付/)
+
+  // Schedule one draft so Tracking displays tracked posts with 0 leads -> inline 3-step sx_post kit!
+  await fastPage.locator('.navItem').filter({ hasText: '草稿箱' }).click()
+  await fastPage.locator('.rowItem').first().click()
+  await fastPage.getByRole('button', { name: '设为现在' }).click()
+  await fastPage.getByRole('button', { name: '审核并排期' }).click()
+  await fastPage.locator('dialog').waitFor({ state: 'detached' })
+  await worker.scheduled({}, env)
+  await fastPage.reload()
+
+  await fastPage.getByRole('button', { name: '效果追踪', exact: true }).click()
+  await fastPage.locator('.gt-onboardKit summary').click()
+  await fastPage.locator('.gt-kitBody').getByText('sessionStorage').waitFor()
+  const pilotDl = fastPage.waitForEvent('download')
+  await fastPage.getByRole('button', { name: '下载试点简报' }).click()
+  assert.equal((await pilotDl).suggestedFilename(), 'sharex-7day-pilot-readout.md')
+
+  // E2E-15 (Sprint 3 R321–R330): Verify MCP Client Config Kit, Monthly Review Export, and Solo->Team >=3 Campaign Trigger
+  await fastPage.getByRole('button', { name: 'Agent API', exact: true }).click()
+  await fastPage.locator('.sxMcp details summary').click()
+  await fastPage.locator('.sxMcp').getByText(/claude mcp add --transport http/).waitFor()
+
+  await fastPage.getByRole('button', { name: '买家体检', exact: true }).click()
+  await fastPage.locator('.byDetail').waitFor()
+  const reviewDl = fastPage.waitForEvent('download')
+  await fastPage.getByRole('button', { name: '导出月度复盘 (.md)' }).click()
+  assert.equal((await reviewDl).suggestedFilename(), 'sharex-monthly-review.md')
+
+  // Seed 2 additional distinct campaigns in this trial Solo workspace (total >= 3 campaigns) and verify .gt-teamHint!
+  const fastWsId = sql.prepare('SELECT workspace FROM members ORDER BY joined DESC LIMIT 1').get().workspace
+  for (const camp of ['第二增长活动', '第三出海活动']) {
+    sql
+      .prepare(
+        `INSERT INTO posts(id,workspace,channel,content,due,status,next_try,updated,created,campaign,destination,clicks)
+         VALUES(?,?,'linkedin','Multi-campaign expansion check',?,'done',?,?,?,?,'https://fastlaunch.example.com/try',3)`,
+      )
+      .run(randomUUID(), fastWsId, Date.now(), Date.now(), Date.now(), Date.now(), camp)
+  }
+  await fastPage.reload()
+  await fastPage.getByRole('button', { name: '效果追踪', exact: true }).click()
+  await fastPage.locator('.gt-teamHint').getByText(/当前已并行追踪/).waitFor()
+
+  // Verify 320px zero horizontal overflow on newly enhanced Pricing, Tracking, Agent API, and Buyer pages!
+  await fastPage.setViewportSize({ width: 320, height: 780 })
+  for (const navLabel of ['效果追踪', 'Agent API', '方案与价格', '买家体检']) {
+    await fastPage.goto(
+      origin +
+        (navLabel === '方案与价格'
+          ? '/?trial=1'
+          : navLabel === '买家体检'
+            ? '/?buyer=1'
+            : '/'),
+    )
+    await fastPage.waitForLoadState('networkidle')
+    const ok320 = await fastPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    assert.ok(ok320, `320px horizontal overflow on ${navLabel}`)
+  }
+  await fastCtx.close()
+
   assert.deepEqual(pageErrors, [], 'Browser page errors: ' + pageErrors.join('; '))
   assert.deepEqual(serverErrors, [], 'Worker runtime errors: ' + serverErrors.join('; '))
   console.log(
-    `[E2E-BUYER-SUITE PASS · phase=${phaseArg}] E2E-01..12 verified: public bilingual entry, referral signup, key backup, draft/Cron/manual, UTM+sx_post redirect, zero-AI-cost MCP, idempotent sale attribution, Solo $39 Order #1 Stripe checkout+sync+webhook, post-pay MCP continuity, and 320px/375px/1400px layouts.`,
+    `[E2E-BUYER-SUITE PASS · phase=${phaseArg}] E2E-01..15 verified: public bilingual entry, referral signup, fast bare-domain 1-click Starter drafts, trial asset receipt, inline 3-step attribution kit, 7-day partner readout, MCP client kit, monthly review export, Solo->Team expansion hint, Solo $39 Order #1 Stripe checkout+sync+webhook, post-pay MCP continuity, and 320px/375px/1400px layouts.`,
   )
 } finally {
   globalThis.fetch = realFetch

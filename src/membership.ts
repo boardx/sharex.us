@@ -86,7 +86,7 @@ export async function signup(
     db
       .prepare(
         `INSERT INTO members(workspace,profile,trial_end,joined,source_post) VALUES(?,?,?,?,
- (SELECT id FROM posts WHERE id=? AND destination IN ('https://sharex.us/?trial=1','https://sharex.us/?start=1','https://sharex.us/?team=1') AND clicks>0 AND status IN ('sent','done','manual','unknown')))`,
+ (SELECT id FROM posts WHERE id=? AND destination IN ('https://sharex.us/?trial=1','https://sharex.us/?start=1','https://sharex.us/?team=1','https://sharex.us/?buyer=1','https://sharex.us/en?trial=1') AND clicks>0 AND status IN ('sent','done','manual','unknown')))`,
       )
       .bind(ws, JSON.stringify(profile), profile.trialEnd, now, source),
     db

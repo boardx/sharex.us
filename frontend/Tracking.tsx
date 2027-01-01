@@ -16,6 +16,12 @@ import {
   X,
 } from 'lucide-react'
 import { getChannel } from '../src/channels'
+import {
+  buildPartnerPilotReadout,
+  computeTrialAssetReceipt,
+  landingCaptureSnippet,
+  serverEventSnippet,
+} from '../src/kits'
 import type { Post, State } from '../src/shared'
 import { Analytics } from './Extras'
 import { dateAt, dateKey, Platform, StatusLabel, toast } from './ui'
@@ -112,6 +118,17 @@ function exportAttributionCsv(posts: Post[]) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   toast('已导出成效归因 CSV')
+}
+
+function downloadPilotReadout(state: State, posts: Post[], adviceText: string) {
+  const md = buildPartnerPilotReadout(state, posts, adviceText)
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = 'sharex-7day-pilot-readout.md'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  toast('已下载 7 天试点汇报简报')
 }
 
 async function copyChecklist(posts: Post[], adviceText: string) {
@@ -480,6 +497,13 @@ export function Tracking({ state, open, create, iterate }: TrackingProps) {
                   <Download size={15} />
                   导出成效 CSV
                 </button>
+                <button
+                  className="btn"
+                  onClick={() => downloadPilotReadout(state, posts, insight(posts).text)}
+                >
+                  <Download size={15} />
+                  下载试点简报
+                </button>
               </>
             )}
             <select
@@ -511,6 +535,50 @@ export function Tracking({ state, open, create, iterate }: TrackingProps) {
                 open={open}
                 iterate={iterate}
               />
+              {totals(posts).leads + totals(posts).sales === 0 && (
+                <details className="gt-box gt-onboardKit">
+                  <summary>3 步接入落地页 sx_post 自动归因（免第三方 Cookie）</summary>
+                  <div className="gt-kitBody">
+                    <div className="gt-row">
+                      <b>第 1 步：落地页捕获 sx_post 写入隐藏表单</b>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() =>
+                          navigator.clipboard
+                            .writeText(landingCaptureSnippet)
+                            .then(() => toast('已复制落地页捕获脚本'))
+                            .catch(() => toast('请前往 Agent API 页面手动复制'))
+                        }
+                      >
+                        复制前端脚本
+                      </button>
+                    </div>
+                    <pre>{landingCaptureSnippet}</pre>
+                    <div className="gt-row">
+                      <b>第 2 步：服务端核实注册或付款后幂等回传（需 event 密钥）</b>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() =>
+                          navigator.clipboard
+                            .writeText(serverEventSnippet)
+                            .then(() => toast('已复制服务端回传代码'))
+                            .catch(() => toast('请前往 Agent API 页面手动复制'))
+                        }
+                      >
+                        复制服务端代码
+                      </button>
+                    </div>
+                    <pre>{serverEventSnippet}</pre>
+                  </div>
+                </details>
+              )}
+              {computeTrialAssetReceipt(state).shouldSuggestTeamUpgrade && (
+                <div className="gt-box gt-teamHint" role="status">
+                  当前已并行追踪 <b>{computeTrialAssetReceipt(state).activeCampaignCount}</b> 个营销活动。若团队需要每日 40 次 AI 起草配额与每月 30 分钟运营复盘，可在「方案与价格」了解 Team（$199/月）。
+                </div>
+              )}
               <Comparison key={(state.workspace?.id ?? 'demo') + days} posts={posts} open={open} />
             </>
           ) : (

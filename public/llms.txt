@@ -13,7 +13,7 @@
 
 ## MCP
 
-- [MCP 接入与 Codex 配置](https://sharex.us/agents#mcp) 使用 Streamable HTTP，地址为 https://sharex.us/mcp 。每条连接通过 Authorization 请求头发送一把受限 Bearer 密钥。工作区主密钥不可用于 MCP。
+- [MCP 接入与 Codex / Claude Code / Cursor 配置](https://sharex.us/agents#mcp) 使用无状态 Streamable HTTP，地址为 https://sharex.us/mcp （无需本地 stdio 桥接进程）。每条连接通过 Authorization 请求头发送一把受限 Bearer 密钥（如 `claude mcp add --transport http sharex https://sharex.us/mcp --header "Authorization: Bearer $SHAREX_DRAFT_KEY"` 或 `codex mcp add sharex --url https://sharex.us/mcp --bearer-token-env-var SHAREX_DRAFT_KEY`）。工作区主密钥不可用于 MCP。
 - 7 天试用、Solo（$39/月）与 Team（$199/月）均含 MCP 和 Agent API，每天分别最多 5、20、40 次 ShareX AI 起草，网页、定时任务和接口共享额度，按 UTC 重置。直接提交已有文稿不消耗 AI 起草次数。试用转订阅后原密钥可继续使用。使用权过期后受限密钥暂停读写。
 - draft 权限可调用 generate_drafts 和 submit_drafts。后者通过 items 提交待审稿件，字段见下方 /api/posts。MCP 允许省略 due，默认当前时间，不要传 approved、edit 或 connection。
 - report 权限可调用 get_report。event 权限仅向核实线索或订单的服务端提供，使用 record_conversion 回传真实事件。

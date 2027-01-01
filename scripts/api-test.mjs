@@ -1131,7 +1131,7 @@ test('AI work products use trusted role selection, validate output and share dai
 
 test('team exploration and direct signup preserve a clicked ShareX referral only', async (t) => {
   const { send, call, sql, env, tick } = fixture(t)
-  for (const [index, query] of ['start=1', 'team=1', 'trial=1', 'start=1&untrusted=1'].entries()) {
+  for (const [index, query] of ['start=1', 'team=1', 'trial=1', 'buyer=1', 'start=1&untrusted=1'].entries()) {
     const p = { ...item(), destination: 'https://sharex.us/?' + query }
     await send('posts', { items: [p], approved: true })
     await tick()
@@ -1140,7 +1140,7 @@ test('team exploration and direct signup preserve a clicked ShareX referral only
     assert.equal(landing.searchParams.get('sx_post'), p.id)
     const { workspaceId } = (await call('signup', { data: { ...signupData, sourcePost: p.id } })).body
     const stored = sql.prepare('SELECT source_post FROM members WHERE workspace=?').get(workspaceId)
-    assert.equal(stored.source_post, index === 3 ? null : p.id)
+    assert.equal(stored.source_post, index === 4 ? null : p.id)
   }
 })
 

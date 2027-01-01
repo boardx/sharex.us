@@ -250,6 +250,10 @@
           <figcaption>Codex CLI</figcaption>
           <pre tabindex="0"><code>codex mcp add sharex --url https://sharex.us/mcp --bearer-token-env-var SHAREX_DRAFT_KEY</code></pre>
         </figure>
+        <figure>
+          <figcaption>Claude Code CLI / Cursor Streamable HTTP</figcaption>
+          <pre tabindex="0"><code>claude mcp add --transport http sharex https://sharex.us/mcp --header "Authorization: Bearer $SHAREX_DRAFT_KEY"</code></pre>
+        </figure>
         <p>在同一环境启动新的 Codex 会话，先确认能看到 <code>generate_drafts</code> 和 <code>submit_drafts</code>。想试试保存时，可以说「把『本周新增预约改期功能』原样存成一份 LinkedIn 待审草稿」。核对工作区草稿箱即可，无需连接发布账号。</p>
         <h3>按权限选择工具</h3>
         <ul>
